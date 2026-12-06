@@ -73,7 +73,7 @@ extension `Sparse Tests` {
             let b = try Sparse.Symmetric<Double>.laplacian(rows: 5, columns: 8)
             let sum = try a.adding(b, scaledBy: -2.5)
             let places = (0..<40).flatMap { row in (0..<40).map { (Ordinal(UInt(row)), Ordinal(UInt($0))) } }
-            places.forEach { row, column in
+            for (row, column) in places {
                 #expect(sum[row, column] == a[row, column] - 2.5 * b[row, column])
             }
             #expect(try a.adding(b, scaledBy: 0).pattern == sum.pattern)
@@ -98,7 +98,7 @@ extension `Sparse Tests` {
             let matrix = try Sparse.Symmetric<Double>(order: 925, entries: entries)
             let ordering = Sparse.Ordering.dissection(of: matrix.pattern, leaf: 8)
             #expect(ordering.permutation.sorted() == Array(0..<925))
-            ordering.permutation.enumerated().forEach { position, original in
+            for (position, original) in ordering.permutation.enumerated() {
                 #expect(ordering.position[original] == position)
             }
         }

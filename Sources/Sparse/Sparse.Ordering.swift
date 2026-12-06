@@ -9,7 +9,7 @@ extension Sparse {
         @usableFromInline
         internal init(permutation: [Int]) {
             var position = [Int](repeating: 0, count: permutation.count)
-            permutation.enumerated().forEach { index, original in position[original] = index }
+            for (index, original) in permutation.enumerated() { position[original] = index }
             self.permutation = permutation
             self.position = position
         }

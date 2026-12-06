@@ -48,16 +48,16 @@ extension Sparse.Symmetric {
         let laplacian = try Self.laplacian(rows: rows, columns: columns)
         let order = laplacian.order
         var neighbours = [[(Int, Scalar)]](repeating: [], count: order)
-        laplacian.entries.forEach { entry in
+        for entry in laplacian.entries {
             let row = Int(bitPattern: entry.row)
             let column = Int(bitPattern: entry.column)
             neighbours[row].append((column, entry.value))
             if row != column { neighbours[column].append((row, entry.value)) }
         }
         var entries: [Entry] = []
-        neighbours.indices.forEach { i in
-            neighbours[i].forEach { j, a in
-                neighbours[j].filter { $0.0 >= i }.forEach { l, b in entries.append(Self.entry(i, l, a * b)) }
+        for i in neighbours.indices {
+            for (j, a) in neighbours[i] {
+                for (l, b) in (neighbours[j].filter { $0.0 >= i }) { entries.append(Self.entry(i, l, a * b)) }
             }
         }
         return try Self(order: Cardinal(UInt(order)), entries: entries)
@@ -89,14 +89,14 @@ extension Sparse.Symmetric {
             }
             draw += 1
         }
-        sums.indices.forEach { row in entries.append(Self.entry(row, row, sums[row] + 1)) }
+        for row in sums.indices { entries.append(Self.entry(row, row, sums[row] + 1)) }
         return try Self(order: Cardinal(UInt(order)), entries: entries)
     }
 
     /// Every entry, both triangles, as rows of a dense matrix.
     public var dense: [[Scalar]] {
         var result = [[Scalar]](repeating: [Scalar](repeating: 0, count: order), count: order)
-        entries.forEach { entry in
+        for entry in entries {
             let row = Int(bitPattern: entry.row)
             let column = Int(bitPattern: entry.column)
             result[row][column] = entry.value
