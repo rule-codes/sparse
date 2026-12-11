@@ -1,10 +1,6 @@
 public import Sparse
 
 extension Sparse.Symmetric {
-    /// The `order × order` tridiagonal Toeplitz matrix with `diagonal` on the diagonal and `subdiagonal` beside it.
-    ///
-    /// Its eigenvalues are `diagonal + 2·subdiagonal·cos(pπ/(order+1))` for `p` in `1...order`, with eigenvectors
-    /// `sin(p i π/(order+1))`.
     public static func tridiagonal(
         order: Cardinal,
         diagonal: Scalar,
@@ -21,10 +17,6 @@ extension Sparse.Symmetric {
         return try Self(order: Cardinal(UInt(order)), entries: entries)
     }
 
-    /// The five-point Laplacian on a `rows × columns` grid of interior points with zero boundary values and unit
-    /// spacing, numbered row by row: 4 on the diagonal, −1 for each neighbour.
-    ///
-    /// Its eigenvalues are `μ(p, rows) + μ(q, columns)` with `μ(p, n) = 4 sin²(pπ/(2(n+1)))`.
     public static func laplacian(rows: Cardinal, columns: Cardinal) throws(Sparse.Error) -> Self {
         let rows = Int(bitPattern: rows)
         let columns = Int(bitPattern: columns)
@@ -41,9 +33,6 @@ extension Sparse.Symmetric {
         return try Self(order: Cardinal(UInt(rows * columns)), entries: entries)
     }
 
-    /// The square of `laplacian(rows:columns:)`: the thirteen-point biharmonic of a simply supported plate.
-    ///
-    /// Its eigenvalues are `(μ(p, rows) + μ(q, columns))²`.
     public static func biharmonic(rows: Cardinal, columns: Cardinal) throws(Sparse.Error) -> Self {
         let laplacian = try Self.laplacian(rows: rows, columns: columns)
         let order = laplacian.order
@@ -63,8 +52,6 @@ extension Sparse.Symmetric {
         return try Self(order: Cardinal(UInt(order)), entries: entries)
     }
 
-    /// A positive definite matrix with about `perRow` scattered off-diagonal entries in each row, placed and valued by
-    /// a fixed formula of `seed`: values in (−1, 1), and a diagonal that dominates each row by one.
     public static func scattered(order: Cardinal, perRow: Cardinal, seed: UInt64 = 1) throws(Sparse.Error) -> Self {
         let order = Int(bitPattern: order)
         let perRow = Int(bitPattern: perRow)
@@ -93,7 +80,6 @@ extension Sparse.Symmetric {
         return try Self(order: Cardinal(UInt(order)), entries: entries)
     }
 
-    /// Every entry, both triangles, as rows of a dense matrix.
     public var dense: [[Scalar]] {
         var result = [[Scalar]](repeating: [Scalar](repeating: 0, count: order), count: order)
         for entry in entries {
@@ -105,7 +91,6 @@ extension Sparse.Symmetric {
         return result
     }
 
-    /// The entry adding `value` at `row`, `column`, from machine integers.
     static func entry(_ row: Int, _ column: Int, _ value: Scalar) -> Entry {
         Entry(Ordinal(UInt(row)), Ordinal(UInt(column)), value)
     }

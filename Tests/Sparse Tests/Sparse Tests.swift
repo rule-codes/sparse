@@ -108,7 +108,6 @@ extension `Sparse Tests` {
             let pattern = try Sparse.Symmetric<Double>.laplacian(rows: 100, columns: 100).pattern
             let natural = Sparse.Elimination(pattern, ordering: .natural(order: Cardinal(UInt(pattern.order)))).count
             let dissected = Sparse.Elimination(pattern).count
-            // The natural order fills the band: about 100 entries a column.
             #expect(natural > 900_000)
             #expect(dissected * 3 < natural)
         }

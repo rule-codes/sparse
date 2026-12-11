@@ -1,10 +1,5 @@
 extension Sparse {
-    /// A symmetric square matrix that stores only the entries of its upper triangle that were given.
-    ///
-    /// Storage is compressed rows of the upper triangle: for each row, the columns at or right of the
-    /// diagonal and their values. The diagonal is always stored, as zero where no entry gave it.
     public struct Symmetric<Scalar: BinaryFloatingPoint> {
-        /// Where the stored entries sit.
         public let pattern: Pattern
         @usableFromInline
         internal var values: [Scalar]
@@ -22,13 +17,6 @@ extension Sparse.Symmetric: Hashable where Scalar: Hashable {}
 extension Sparse.Symmetric: Sendable where Scalar: Sendable {}
 
 extension Sparse.Symmetric {
-    /// The `order × order` matrix that is the sum of `entries`, the way a finite-element assembly adds element
-    /// matrices into a global one.
-    ///
-    /// Each entry adds its value to the entry at `{row, column}`, which is the same entry as `{column, row}`:
-    /// give each off-diagonal pair once, from either triangle. Entries at the same place add up, and the place is
-    /// stored even when they sum to zero. Fails with `.index` for a row or column outside
-    /// `0..<order`.
     @inlinable
     public init(order: Cardinal, entries: some Swift.Sequence<Entry>) throws(Sparse.Error) {
         let order = Int(bitPattern: order)
@@ -53,7 +41,6 @@ extension Sparse.Symmetric {
         self = Self.compressed(order: order, rows: rows, columns: columns, values: values)
     }
 
-    /// Sorts triplets by row then column with two counting passes, then adds up the duplicates.
     @usableFromInline
     internal static func compressed(order: Int, rows: [Int], columns: [Int], values: [Scalar]) -> Self {
         let total = rows.count
@@ -114,11 +101,9 @@ extension Sparse.Symmetric {
 }
 
 extension Sparse.Symmetric {
-    /// The number of rows, and of columns.
     @inlinable
     public var order: Int { pattern.order }
 
-    /// The entry at `row`, `column`: zero where nothing is stored.
     @inlinable
     public subscript(row: Ordinal, column: Ordinal) -> Scalar {
         let low = Int(bitPattern: Swift.min(row, column))
@@ -127,7 +112,6 @@ extension Sparse.Symmetric {
         return values[position]
     }
 
-    /// The stored entries of the upper triangle, row by row and left to right, the diagonal included.
     @inlinable
     public var entries: [Entry] {
         var result: [Entry] = []
@@ -145,13 +129,11 @@ extension Sparse.Symmetric {
         return result
     }
 
-    /// The diagonal entries, first row first.
     @inlinable
     public var diagonal: [Scalar] {
         (0..<order).map { values[pattern.starts[$0]] }
     }
 
-    /// The largest sum of absolute values along a row, which for a symmetric matrix is both its 1-norm and its ∞-norm.
     @inlinable
     public var norm: Scalar {
         var sums = [Scalar](repeating: 0, count: order)
@@ -173,7 +155,6 @@ extension Sparse.Symmetric {
 }
 
 extension Sparse.Symmetric {
-    /// The product of this matrix and the column `vector`, which has `order` elements.
     @inlinable
     public func applied(to vector: [Scalar]) -> [Scalar] {
         var result = [Scalar](repeating: 0, count: order)
@@ -181,7 +162,6 @@ extension Sparse.Symmetric {
         return result
     }
 
-    /// Writes the product of this matrix and `vector` into `result`; both have `order` elements.
     @inlinable
     public func apply(to vector: [Scalar], into result: inout [Scalar]) {
         precondition(vector.count == order && result.count == order, "a vector of the matrix's order")
@@ -211,15 +191,11 @@ extension Sparse.Symmetric {
         }
     }
 
-    /// Every entry times `factor`, on the same pattern.
     @inlinable
     public func scaled(by factor: Scalar) -> Self {
         Self(pattern: pattern, values: values.map { $0 * factor })
     }
 
-    /// This matrix plus `factor` times `other`, stored on the union of their patterns, the way `K − σM` is formed
-    /// for a shift `σ`. The union is kept even where entries cancel, so the result's pattern depends only on the two
-    /// patterns. Fails with `.order` when the orders differ.
     @inlinable
     public func adding(_ other: Self, scaledBy factor: Scalar = 1) throws(Sparse.Error) -> Self {
         guard other.order == order else { throw .order }

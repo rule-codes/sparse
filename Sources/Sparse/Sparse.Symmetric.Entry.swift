@@ -1,5 +1,4 @@
 extension Sparse.Symmetric {
-    /// One addition to a matrix: `value` added to the entry at `row`, `column`, which is also the entry at `column`, `row`.
     public struct Entry {
         public var row: Ordinal
         public var column: Ordinal

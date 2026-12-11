@@ -1,10 +1,5 @@
 extension Sparse.Symmetric {
-    /// `P A Pᵀ = L D Lᵀ` with `L` unit lower triangular and `D` diagonal, for the ordering `P` of an elimination.
-    ///
-    /// No pivoting: each pivot is taken in the ordering's place. That is exact for positive definite matrices and is
-    /// how a shifted pencil `K − σM` is factored for its inertia; a zero or non-finite pivot fails with `.singular`.
     public struct Factorization {
-        /// The elimination this factorization was computed on.
         public let elimination: Sparse.Elimination
         @usableFromInline
         internal let rows: [Int]
@@ -18,7 +13,6 @@ extension Sparse.Symmetric {
 extension Sparse.Symmetric.Factorization: Sendable where Scalar: Sendable {}
 
 extension Sparse.Symmetric {
-    /// The factorization of this matrix in a nested-dissection ordering.
     @inlinable
     public func factorization() throws(Sparse.Error) -> Factorization {
         try Factorization(self, elimination: Sparse.Elimination(pattern))
@@ -26,7 +20,6 @@ extension Sparse.Symmetric {
 }
 
 extension Sparse.Symmetric.Factorization {
-    /// Factors `matrix` on `elimination`, which must be an elimination of the matrix's pattern (`.pattern` otherwise).
     @inlinable
     public init(_ matrix: Sparse.Symmetric<Scalar>, elimination: Sparse.Elimination) throws(Sparse.Error) {
         guard matrix.pattern == elimination.pattern else { throw .pattern }
@@ -48,9 +41,6 @@ extension Sparse.Symmetric.Factorization {
         self.pivots = pivots
     }
 
-    /// The numeric factorization, up-looking along the elimination tree (Davis's LDL): row `k` of `L` solves a sparse
-    /// triangular system whose pattern is the tree path from each entry of row `k`. Returns the position of the first
-    /// zero or non-finite pivot, or −1.
     @inlinable
     static func factor(
         _ input: [Scalar],
@@ -141,13 +131,9 @@ extension Sparse.Symmetric.Factorization {
         }
     }
 
-    /// The order of the factored matrix.
     @inlinable
     public var order: Int { pivots.count }
 
-    /// How many eigenvalues of the factored matrix are negative and how many positive: the signs of `D`.
-    ///
-    /// For `K − σM` with `M` positive definite, `negative` is the number of eigenvalues of `K x = λ M x` below `σ`.
     @inlinable
     public var inertia: Sparse.Inertia {
         var negative = 0
@@ -155,7 +141,6 @@ extension Sparse.Symmetric.Factorization {
         return Sparse.Inertia(negative: negative, positive: pivots.count - negative)
     }
 
-    /// The `x` with `A x = b`.
     @inlinable
     public func solved(_ b: [Scalar]) -> [Scalar] {
         var x = [Scalar](repeating: 0, count: order)
@@ -163,7 +148,6 @@ extension Sparse.Symmetric.Factorization {
         return x
     }
 
-    /// Writes the `x` with `A x = b` into `x`; both have the matrix's order.
     @inlinable
     public func solve(_ b: [Scalar], into x: inout [Scalar]) {
         precondition(b.count == order && x.count == order, "a vector of the matrix's order")

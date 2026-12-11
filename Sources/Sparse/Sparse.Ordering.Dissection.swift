@@ -1,12 +1,10 @@
 extension Sparse.Ordering {
-    /// The state of one nested dissection: the graph, the piece each vertex is in, and the numbering so far.
     @usableFromInline
     internal struct Dissection {
         let order: Int
         let starts: [Int]
         let neighbours: [Int]
         let leaf: Int
-        /// The piece a vertex currently belongs to.
         var piece: [Int]
         var level: [Int]
         var permutation: [Int]
@@ -33,7 +31,6 @@ extension Sparse.Ordering.Dissection {
         while let (vertices, first) = work.popLast() {
             stamp += 1
             for vertex in vertices { piece[vertex] = stamp }
-            // WHY: a breadth-first search from the first vertex tells whether the piece is connected; if not, it splits into its components.
             let reached = search(from: vertices[0])
             if reached < vertices.count {
                 var start = first
@@ -66,7 +63,6 @@ extension Sparse.Ordering.Dissection {
         return Sparse.Ordering(permutation: permutation)
     }
 
-    /// Numbers the `count` vertices last found by `search` in reverse breadth-first order (reverse Cuthill–McKee).
     mutating func number(_ count: Int, from first: Int) {
         var index = 0
         while index < count {
@@ -75,7 +71,6 @@ extension Sparse.Ordering.Dissection {
         }
     }
 
-    /// A breadth-first search within the current piece; fills `queue` and `level`, returns the number reached.
     mutating func search(from root: Int) -> Int {
         let label = piece[root]
         stamp += 1
@@ -109,12 +104,10 @@ extension Sparse.Ordering.Dissection {
         return tail
     }
 
-    /// Splits a connected piece into two sides and the cut between them, or nil when no level separates it.
     mutating func separate(_ vertices: [Int], from first: Int) -> [(vertices: [Int], first: Int)]? {
         var root = vertices[0]
         var count = search(from: root)
         var depth = level[queue[count - 1]]
-        // WHY: a pseudo-peripheral root makes long, thin levels: restart from a vertex of least degree in the last level while the depth grows.
         var round = 0
         while round < 8 {
             var candidate = queue[count - 1]
@@ -147,7 +140,6 @@ extension Sparse.Ordering.Dissection {
             sizes[level[queue[index]]] += 1
             index += 1
         }
-        // WHY: the cut is the smallest level that leaves between 30% and 70% of the piece before it, else the middle level.
         var chosen = -1
         var middle = -1
         var before = sizes[0]
@@ -175,7 +167,6 @@ extension Sparse.Ordering.Dissection {
             } else if at > chosen {
                 far.append(vertex)
             } else {
-                // WHY: a vertex of the cut with no neighbour on the far side separates nothing, so it joins the near side.
                 var touches = false
                 var position = starts[vertex]
                 let positionEnd = starts[vertex + 1]
