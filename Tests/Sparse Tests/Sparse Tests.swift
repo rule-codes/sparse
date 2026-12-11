@@ -51,6 +51,24 @@ extension `Sparse Tests` {
         }
 
         @Test
+        func `Each row holds its columns from the diagonal up in increasing order`() throws {
+            let matrix = try Sparse.Symmetric<Double>.scattered(order: 50, perRow: 4, seed: 7)
+            for row in 0..<50 {
+                let columns = Array(matrix.pattern.columns(in: Ordinal(UInt(row))))
+                #expect(columns.first == row)
+                #expect(zip(columns, columns.dropFirst()).allSatisfy { $0 < $1 })
+            }
+        }
+
+        @Test
+        func `Two matrices are equal when their patterns and stored values are equal`() throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 3, entries: [.init(0, 1, 2), .init(2, 2, 1)])
+            #expect(try Sparse.Symmetric(order: 3, entries: [.init(1, 0, 2), .init(2, 2, 1)]) == matrix)
+            #expect(try Sparse.Symmetric(order: 3, entries: [.init(0, 1, 3), .init(2, 2, 1)]) != matrix)
+            #expect(try Sparse.Symmetric(order: 3, entries: [.init(0, 1, 2), .init(2, 2, 1), .init(0, 2, 0)]) != matrix)
+        }
+
+        @Test
         func `The stored entries rebuild the same matrix`() throws {
             let matrix = try Sparse.Symmetric<Double>.scattered(order: 50, perRow: 4)
             #expect(try Sparse.Symmetric(order: 50, entries: matrix.entries) == matrix)
@@ -78,6 +96,19 @@ extension `Sparse Tests` {
             }
             #expect(try a.adding(b, scaledBy: 0).pattern == sum.pattern)
             #expect(throws: Sparse.Error.order) { try a.adding(try .laplacian(rows: 2, columns: 2)) }
+        }
+
+        @Test
+        func `Every K − σM of one pencil shares one elimination`() throws {
+            let stiffness = try Sparse.Symmetric<Double>.laplacian(rows: 6, columns: 5)
+            let mass = try Sparse.Symmetric<Double>.scattered(order: 30, perRow: 2, seed: 9)
+            let elimination = Sparse.Elimination(try stiffness.adding(mass, scaledBy: -0.01).pattern)
+            let x = `Sparse Tests`.vector(30)
+            for shift in [0.0, 0.01, 0.05, 0.1] {
+                let matrix = try stiffness.adding(mass, scaledBy: -shift)
+                let factorization = try Sparse.Symmetric.Factorization(matrix, elimination: elimination)
+                #expect(`Sparse Tests`.distance(factorization.solved(matrix.applied(to: x)), x) < 1e-10)
+            }
         }
 
         @Test
@@ -158,6 +189,20 @@ extension `Sparse Tests` {
         func `A zero pivot is refused and named in the matrix's own numbering`() throws {
             let matrix = try Sparse.Symmetric<Double>(order: 3, entries: [.init(0, 0, 1), .init(2, 2, 1)])
             #expect(throws: Sparse.Error.singular(1)) { try matrix.factorization() }
+        }
+
+        @Test(arguments: [Double.infinity, -Double.infinity, Double.nan])
+        func `A pivot that is not finite is refused`(value: Double) throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 2, entries: [.init(0, 0, 1), .init(1, 1, value)])
+            #expect(throws: Sparse.Error.singular(1)) { try matrix.factorization() }
+        }
+
+        @Test
+        func `Every pivot of a positive definite matrix is positive`() throws {
+            let matrix = try Sparse.Symmetric<Double>.laplacian(rows: 12, columns: 11)
+            let inertia = try matrix.factorization().inertia
+            #expect(inertia.positive == 132)
+            #expect(inertia.negative == 0)
         }
 
         @Test
