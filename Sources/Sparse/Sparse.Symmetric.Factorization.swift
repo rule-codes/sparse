@@ -50,14 +50,13 @@ extension Sparse.Symmetric.Factorization {
         pivots: inout [Scalar]
     ) -> Int {
         let order = pivots.count
-        let filled = UnsafeMutablePointer<Int>.allocate(capacity: Swift.max(order, 1))
-        let flag = UnsafeMutablePointer<Int>.allocate(capacity: Swift.max(order, 1))
-        let path = UnsafeMutablePointer<Int>.allocate(capacity: Swift.max(order, 1))
-        let y = UnsafeMutablePointer<Scalar>.allocate(capacity: Swift.max(order, 1))
+        let width = Swift.max(order, 1)
+        let filled = UnsafeMutablePointer<Int>.allocate(capacity: 3 * width)
+        let flag = unsafe filled + width
+        let path = unsafe flag + width
+        let y = UnsafeMutablePointer<Scalar>.allocate(capacity: width)
         defer {
             unsafe filled.deallocate()
-            unsafe flag.deallocate()
-            unsafe path.deallocate()
             unsafe y.deallocate()
         }
         unsafe filled.initialize(repeating: 0, count: order)

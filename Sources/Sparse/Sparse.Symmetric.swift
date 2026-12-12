@@ -23,6 +23,10 @@ extension Sparse.Symmetric {
         var rows: [Int] = []
         var columns: [Int] = []
         var values: [Scalar] = []
+        let capacity = entries.underestimatedCount + order
+        rows.reserveCapacity(capacity)
+        columns.reserveCapacity(capacity)
+        values.reserveCapacity(capacity)
         for entry in entries {
             let row = Int(bitPattern: entry.row)
             let column = Int(bitPattern: entry.column)
