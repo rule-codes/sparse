@@ -10,7 +10,20 @@
                     ? [Self.entry(index, index, 2), Self.entry(index, index + 1, -1)]
                     : [Self.entry(index, index, 2)]
             }
-            return try? Sparse.Symmetric(order: Cardinal(UInt(4)), entries: entries)
+            do throws(Sparse.Error) {
+                return try Sparse.Symmetric(order: Cardinal(UInt(4)), entries: entries)
+            } catch {
+                return nil
+            }
+        }
+
+        static func factorization() -> Sparse.Symmetric<Double>.Factorization? {
+            guard let matrix = Self.tridiagonal() else { return nil }
+            do throws(Sparse.Error) {
+                return try matrix.factorization()
+            } catch {
+                return nil
+            }
         }
 
         static func entry(_ row: Int, _ column: Int, _ value: Double) -> Sparse.Symmetric<Double>.Entry {
@@ -22,7 +35,10 @@
             let entries = [Self.entry(0, 0, 2), Self.entry(0, 1, -1), Self.entry(1, 1, 2)]
             // CEILING: three coordinate arrays, then the five arrays of compressing them and the three it keeps.
             Self.record("Sparse.Symmetric.init(order:entries:)", expected: 11) {
-                Benchmark.consume(try? Sparse.Symmetric(order: Cardinal(UInt(2)), entries: entries))
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try Sparse.Symmetric(order: Cardinal(UInt(2)), entries: entries))
+                } catch {
+                }
             }
         }
 
@@ -94,7 +110,10 @@
         func `Two symmetric matrices of one pattern added`() {
             guard let matrix = Self.tridiagonal() else { return }
             Self.record("Sparse.Symmetric.adding(_:scaledBy:)", expected: 1) {
-                Benchmark.consume(try? matrix.adding(matrix, scaledBy: 2))
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try matrix.adding(matrix, scaledBy: 2))
+                } catch {
+                }
             }
         }
 
@@ -102,7 +121,12 @@
         func `The factorization of a symmetric matrix`() {
             guard let matrix = Self.tridiagonal() else { return }
             // CEILING: the elimination of its pattern (17), then the factorization over it (5).
-            Self.record("Sparse.Symmetric.factorization()", expected: 22) { Benchmark.consume(try? matrix.factorization()) }
+            Self.record("Sparse.Symmetric.factorization()", expected: 22) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try matrix.factorization())
+                } catch {
+                }
+            }
         }
 
         @Test
@@ -111,25 +135,28 @@
             let elimination = Sparse.Elimination(matrix.pattern)
             // CEILING: its rows, values and pivots, one work buffer of indices and one of values.
             Self.record("Sparse.Symmetric.Factorization.init(_:elimination:)", expected: 5) {
-                Benchmark.consume(try? Sparse.Symmetric.Factorization(matrix, elimination: elimination))
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try Sparse.Symmetric.Factorization(matrix, elimination: elimination))
+                } catch {
+                }
             }
         }
 
         @Test
         func `The inertia of a factorization`() {
-            guard let factorization = try? Self.tridiagonal()?.factorization() else { return }
+            guard let factorization = Self.factorization() else { return }
             Self.record("Sparse.Symmetric.Factorization.inertia", expected: 0) { Benchmark.consume(factorization.inertia) }
         }
 
         @Test
         func `The order of a factorization`() {
-            guard let factorization = try? Self.tridiagonal()?.factorization() else { return }
+            guard let factorization = Self.factorization() else { return }
             Self.record("Sparse.Symmetric.Factorization.order", expected: 0) { Benchmark.consume(factorization.order) }
         }
 
         @Test
         func `A factorization solves a system`() {
-            guard let factorization = try? Self.tridiagonal()?.factorization() else { return }
+            guard let factorization = Self.factorization() else { return }
             let b: [Double] = [1, 0, 0, 1]
             // CEILING: the vector it returns and one work vector.
             Self.record("Sparse.Symmetric.Factorization.solved(_:)", expected: 2) { Benchmark.consume(factorization.solved(b)) }
@@ -137,7 +164,7 @@
 
         @Test
         func `A factorization solves a system in place`() {
-            guard let factorization = try? Self.tridiagonal()?.factorization() else { return }
+            guard let factorization = Self.factorization() else { return }
             let b: [Double] = [1, 0, 0, 1]
             var x = [Double](repeating: 0, count: 4)
             // CEILING: one work vector of the order.
