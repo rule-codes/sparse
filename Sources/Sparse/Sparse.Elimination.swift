@@ -96,5 +96,5 @@ extension Sparse.Elimination {
     }
 
     @inlinable
-    public var count: Int { columnStarts.last ?? 0 }
+    public var count: Int { columnStarts[pattern.order] }
 }

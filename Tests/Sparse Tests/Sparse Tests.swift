@@ -44,6 +44,21 @@ extension `Sparse Tests` {
         }
 
         @Test
+        func `A matrix of order zero has norm zero`() throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 0, entries: [])
+            #expect(matrix.norm == 0)
+        }
+
+        @Test
+        func `Scaling multiplies every stored value and keeps the pattern`() throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 2, entries: [.init(0, 0, 1), .init(0, 1, -2)])
+            let scaled = matrix.scaled(by: 3)
+            #expect(scaled.pattern == matrix.pattern)
+            #expect(scaled[0, 0] == 3)
+            #expect(scaled[1, 0] == -6)
+        }
+
+        @Test
         func `An entry outside the matrix is refused`() throws {
             #expect(throws: Sparse.Error.index(row: 0, column: 3)) {
                 try Sparse.Symmetric<Double>(order: 3, entries: [.init(0, 3, 1)])

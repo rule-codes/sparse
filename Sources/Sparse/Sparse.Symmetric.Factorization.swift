@@ -209,3 +209,6 @@ extension Sparse.Symmetric.Factorization {
         }
     }
 }
+
+extension Sparse.Symmetric.Factorization: Swift.Equatable where Scalar: Swift.Equatable {}
+extension Sparse.Symmetric.Factorization: Swift.Hashable where Scalar: Swift.Hashable {}
