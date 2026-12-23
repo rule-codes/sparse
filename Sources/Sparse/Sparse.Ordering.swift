@@ -3,8 +3,7 @@ extension Sparse {
         public let permutation: [Int]
         public let position: [Int]
 
-        @usableFromInline
-        internal init(permutation: [Int]) {
+        public init(permutation: [Int]) {
             var position = [Int](repeating: 0, count: permutation.count)
             for (index, original) in permutation.enumerated() { position[original] = index }
             self.permutation = permutation
