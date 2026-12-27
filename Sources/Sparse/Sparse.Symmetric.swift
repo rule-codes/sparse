@@ -2,7 +2,7 @@ extension Sparse {
     public struct Symmetric<Scalar: BinaryFloatingPoint> {
         public let pattern: Pattern
         @usableFromInline
-        internal var values: [Scalar]
+        internal let values: [Scalar]
 
         @usableFromInline
         internal init(pattern: Pattern, values: [Scalar]) {
@@ -19,88 +19,42 @@ extension Sparse.Symmetric: Sendable where Scalar: Sendable {}
 extension Sparse.Symmetric {
     @inlinable
     public init(order: Cardinal, entries: some Swift.Sequence<Entry>) throws(Sparse.Error) {
-        let order = Int(bitPattern: order)
-        var rows: [Int] = []
-        var columns: [Int] = []
-        var values: [Scalar] = []
-        let capacity = entries.underestimatedCount + order
-        rows.reserveCapacity(capacity)
-        columns.reserveCapacity(capacity)
-        values.reserveCapacity(capacity)
+        guard let count = Int(exactly: order) else { throw .order }
+        let entries = Array(entries)
         for entry in entries {
-            let row = Int(bitPattern: entry.row)
-            let column = Int(bitPattern: entry.column)
-            guard row < order, column < order else { throw .index(row: row, column: column) }
-            rows.append(Swift.min(row, column))
-            columns.append(Swift.max(row, column))
-            values.append(entry.value)
+            guard entry.row < order, entry.column < order else { throw .index(row: entry.row, column: entry.column) }
         }
-        var index = 0
-        while index < order {
-            rows.append(index)
-            columns.append(index)
-            values.append(0)
-            index += 1
-        }
-        self = Self.compressed(order: order, rows: rows, columns: columns, values: values)
+        self = Self.compressed(entries, order: count)
     }
 
-    @usableFromInline
-    internal static func compressed(order: Int, rows: [Int], columns: [Int], values: [Scalar]) -> Self {
-        let total = rows.count
-        var byColumn = [Int](repeating: 0, count: order + 1)
-        for column in columns { byColumn[column + 1] += 1 }
-        var index = 0
-        while index < order {
-            byColumn[index + 1] += byColumn[index]
-            index += 1
-        }
-        var orderByColumn = [Int](repeating: 0, count: total)
-        var entry = 0
-        while entry < total {
-            orderByColumn[byColumn[columns[entry]]] = entry
-            byColumn[columns[entry]] += 1
-            entry += 1
-        }
-        var byRow = [Int](repeating: 0, count: order + 1)
-        for row in rows { byRow[row + 1] += 1 }
-        index = 0
-        while index < order {
-            byRow[index + 1] += byRow[index]
-            index += 1
-        }
-        var next = Array(byRow[0..<Swift.max(order, 0)])
-        var sorted = [Int](repeating: 0, count: total)
-        for entry in orderByColumn {
-            sorted[next[rows[entry]]] = entry
-            next[rows[entry]] += 1
-        }
-        var starts = [Int](repeating: 0, count: order + 1)
-        var stored: [Int] = []
-        var sums: [Scalar] = []
-        stored.reserveCapacity(total)
-        sums.reserveCapacity(total)
-        var row = 0
-        while row < order {
-            starts[row] = stored.count
-            var last = -1
-            var position = byRow[row]
-            let positionEnd = byRow[row + 1]
-            while position < positionEnd {
-                let entry = sorted[position]
-                if columns[entry] == last {
-                    sums[sums.endIndex - 1] += values[entry]
+    @inlinable
+    internal static func compressed(_ entries: [Entry], order: Int) -> Self {
+        let columned = Sparse.grouped(entries, count: order, by: { $0.high }).items
+        let (sorted, ranges) = Sparse.grouped(columned, count: order, by: { $0.low })
+        var columns: [Int] = []
+        var values: [Scalar] = []
+        let capacity = entries.count + order
+        columns.reserveCapacity(capacity)
+        values.reserveCapacity(capacity)
+        let rows = ranges.enumerated().map { row, range in
+            let start = columns.count
+            var column = row
+            var sum: Scalar = 0
+            for entry in sorted[range] {
+                if entry.high == column {
+                    sum += entry.value
                 } else {
-                    last = columns[entry]
-                    stored.append(last)
-                    sums.append(values[entry])
+                    columns.append(column)
+                    values.append(sum)
+                    column = entry.high
+                    sum = entry.value
                 }
-                position += 1
             }
-            row += 1
+            columns.append(column)
+            values.append(sum)
+            return start..<columns.count
         }
-        starts[order] = stored.count
-        return Self(pattern: Sparse.Pattern(order: order, starts: starts, columns: stored), values: sums)
+        return Self(pattern: Sparse.Pattern(rows: rows, columns: columns), values: values)
     }
 }
 
@@ -109,10 +63,10 @@ extension Sparse.Symmetric {
     public var order: Int { pattern.order }
 
     @inlinable
-    public subscript(row: Ordinal, column: Ordinal) -> Scalar {
-        let low = Int(bitPattern: Swift.min(row, column))
-        let high = Int(bitPattern: Swift.max(row, column))
-        guard let position = pattern.position(row: low, column: high) else { return 0 }
+    public subscript(row: Ordinal, column: Ordinal) -> Scalar? {
+        guard let low = Int(exactly: Swift.min(row, column)), let high = Int(exactly: Swift.max(row, column)), high < order
+        else { return nil }
+        guard let position = pattern.position(of: high, in: pattern.rows[low]) else { return 0 }
         return values[position]
     }
 
@@ -120,39 +74,30 @@ extension Sparse.Symmetric {
     public var entries: [Entry] {
         var result: [Entry] = []
         result.reserveCapacity(values.count)
-        var row = 0
-        while row < order {
-            var position = pattern.starts[row]
-            let positionEnd = pattern.starts[row + 1]
-            while position < positionEnd {
-                result.append(Entry(Ordinal(UInt(row)), Ordinal(UInt(pattern.columns[position])), values[position]))
-                position += 1
+        for (row, range) in pattern.rows.enumerated() {
+            for position in range {
+                let column = pattern.columns[position]
+                result.append(Entry(Ordinal(UInt(bitPattern: row)), Ordinal(UInt(bitPattern: column)), values[position]))
             }
-            row += 1
         }
         return result
     }
 
     @inlinable
     public var diagonal: [Scalar] {
-        (0..<order).map { values[pattern.starts[$0]] }
+        pattern.rows.map { values[$0.lowerBound] }
     }
 
     @inlinable
     public var norm: Scalar {
-        var sums = [Scalar](repeating: 0, count: order)
-        var row = 0
-        while row < order {
-            var position = pattern.starts[row]
-            let positionEnd = pattern.starts[row + 1]
-            while position < positionEnd {
-                let size = Swift.abs(values[position])
-                sums[row] += size
+        var sums = [Scalar](repeating: 0, count: pattern.rows.count)
+        for (row, range) in pattern.rows.enumerated() {
+            for position in range {
                 let column = pattern.columns[position]
+                let size = values[position].magnitude
+                sums[row] += size
                 if column != row { sums[column] += size }
-                position += 1
             }
-            row += 1
         }
         return sums.max() ?? 0
     }
@@ -160,38 +105,26 @@ extension Sparse.Symmetric {
 
 extension Sparse.Symmetric {
     @inlinable
-    public func applied(to vector: [Scalar]) -> [Scalar] {
-        var result = [Scalar](repeating: 0, count: order)
-        apply(to: vector, into: &result)
+    public func applied(to vector: [Scalar]) throws(Sparse.Error) -> [Scalar] {
+        var result = [Scalar](repeating: 0, count: pattern.rows.count)
+        try apply(to: vector, into: &result)
         return result
     }
 
     @inlinable
-    public func apply(to vector: [Scalar], into result: inout [Scalar]) {
-        precondition(vector.count == order && result.count == order, "a vector of the matrix's order")
-        let starts = pattern.starts
-        let columns = pattern.columns
-        var row = 0
-        while row < order {
-            result[row] = 0
-            row += 1
-        }
-        row = 0
-        while row < order {
-            let first = starts[row]
+    public func apply(to vector: [Scalar], into result: inout [Scalar]) throws(Sparse.Error) {
+        guard vector.count == order, result.count == order else { throw .order }
+        for row in result.indices { result[row] = 0 }
+        for (row, range) in pattern.rows.enumerated() {
             let x = vector[row]
-            var sum = values[first] * x
-            var position = first + 1
-            let positionEnd = starts[row + 1]
-            while position < positionEnd {
-                let column = columns[position]
+            var sum = values[range.lowerBound] * x
+            for position in range.dropFirst() {
+                let column = pattern.columns[position]
                 let value = values[position]
                 sum += value * vector[column]
                 result[column] += value * x
-                position += 1
             }
             result[row] += sum
-            row += 1
         }
     }
 
@@ -204,43 +137,37 @@ extension Sparse.Symmetric {
     public func adding(_ other: Self, scaledBy factor: Scalar = 1) throws(Sparse.Error) -> Self {
         guard other.order == order else { throw .order }
         if other.pattern == pattern {
-            var sum = values
-            for position in sum.indices { sum[position] += factor * other.values[position] }
-            return Self(pattern: pattern, values: sum)
+            var sums = values
+            for position in sums.indices { sums[position] += factor * other.values[position] }
+            return Self(pattern: pattern, values: sums)
         }
-        var starts = [Int](repeating: 0, count: order + 1)
         var columns: [Int] = []
         var sums: [Scalar] = []
-        let a = pattern
-        let b = other.pattern
-        var row = 0
-        while row < order {
-            starts[row] = columns.count
-            var p = a.starts[row]
-            var q = b.starts[row]
-            let pEnd = a.starts[row + 1]
-            let qEnd = b.starts[row + 1]
-            while p < pEnd || q < qEnd {
-                let left = p < pEnd ? a.columns[p] : Int.max
-                let right = q < qEnd ? b.columns[q] : Int.max
-                if left == right {
-                    columns.append(left)
-                    sums.append(values[p] + factor * other.values[q])
+        columns.reserveCapacity(values.count)
+        sums.reserveCapacity(values.count)
+        var rows: [Range<Int>] = []
+        rows.reserveCapacity(order)
+        for (row, added) in zip(pattern.rows, other.pattern.rows) {
+            let start = columns.count
+            var p = row.lowerBound
+            var q = added.lowerBound
+            while p < row.upperBound || q < added.upperBound {
+                let left = p < row.upperBound ? pattern.columns[p] : Int.max
+                let right = q < added.upperBound ? other.pattern.columns[q] : Int.max
+                var sum: Scalar = 0
+                if left <= right {
+                    sum = values[p]
                     p += 1
-                    q += 1
-                } else if left < right {
-                    columns.append(left)
-                    sums.append(values[p])
-                    p += 1
-                } else {
-                    columns.append(right)
-                    sums.append(factor * other.values[q])
+                }
+                if right <= left {
+                    sum += factor * other.values[q]
                     q += 1
                 }
+                columns.append(Swift.min(left, right))
+                sums.append(sum)
             }
-            row += 1
+            rows.append(start..<columns.count)
         }
-        starts[order] = columns.count
-        return Self(pattern: Sparse.Pattern(order: order, starts: starts, columns: columns), values: sums)
+        return Self(pattern: Sparse.Pattern(rows: rows, columns: columns), values: sums)
     }
 }

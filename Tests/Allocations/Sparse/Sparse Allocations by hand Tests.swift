@@ -33,8 +33,8 @@
         @Test
         func `A symmetric matrix from its entries`() {
             let entries = [Self.entry(0, 0, 2), Self.entry(0, 1, -1), Self.entry(1, 1, 2)]
-            // CEILING: three coordinate arrays, then the five arrays of compressing them and the three it keeps.
-            Self.record("Sparse.Symmetric.init(order:entries:)", expected: 11) {
+            // CEILING: two counting sorts of three arrays each, then the three arrays it keeps.
+            Self.record("Sparse.Symmetric.init(order:entries:)", expected: 9) {
                 do throws(Sparse.Error) {
                     Benchmark.consume(try Sparse.Symmetric(order: Cardinal(UInt(2)), entries: entries))
                 } catch {
@@ -86,7 +86,12 @@
         func `A symmetric matrix applied to a vector`() {
             guard let matrix = Self.tridiagonal() else { return }
             let vector: [Double] = [1, 2, 3, 4]
-            Self.record("Sparse.Symmetric.applied(to:)", expected: 1) { Benchmark.consume(matrix.applied(to: vector)) }
+            Self.record("Sparse.Symmetric.applied(to:)", expected: 1) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try matrix.applied(to: vector))
+                } catch {
+                }
+            }
         }
 
         @Test
@@ -95,8 +100,11 @@
             let vector: [Double] = [1, 2, 3, 4]
             var result = [Double](repeating: 0, count: 4)
             Self.record("Sparse.Symmetric.apply(to:into:)", expected: 0) {
-                matrix.apply(to: vector, into: &result)
-                Benchmark.consume(result[0])
+                do throws(Sparse.Error) {
+                    try matrix.apply(to: vector, into: &result)
+                    Benchmark.consume(result[0])
+                } catch {
+                }
             }
         }
 
@@ -159,7 +167,12 @@
             guard let factorization = Self.factorization() else { return }
             let b: [Double] = [1, 0, 0, 1]
             // CEILING: the vector it returns and one work vector.
-            Self.record("Sparse.Symmetric.Factorization.solved(_:)", expected: 2) { Benchmark.consume(factorization.solved(b)) }
+            Self.record("Sparse.Symmetric.Factorization.solved(_:)", expected: 2) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try factorization.solved(b))
+                } catch {
+                }
+            }
         }
 
         @Test
@@ -169,16 +182,34 @@
             var x = [Double](repeating: 0, count: 4)
             // CEILING: one work vector of the order.
             Self.record("Sparse.Symmetric.Factorization.solve(_:into:)", expected: 1) {
-                factorization.solve(b, into: &x)
-                Benchmark.consume(x[0])
+                do throws(Sparse.Error) {
+                    try factorization.solve(b, into: &x)
+                    Benchmark.consume(x[0])
+                } catch {
+                }
             }
         }
 
         @Test
         func `The natural ordering`() {
-            // CEILING: the permutation and its position.
-            Self.record("Sparse.Ordering.natural(order:)", expected: 2) {
-                Benchmark.consume(Sparse.Ordering.natural(order: Cardinal(UInt(4))))
+            // CEILING: the one array that is both the permutation and its position.
+            Self.record("Sparse.Ordering.natural(order:)", expected: 1) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try Sparse.Ordering.natural(order: Cardinal(UInt(4))))
+                } catch {
+                }
+            }
+        }
+
+        @Test
+        func `An ordering from its permutation`() {
+            let permutation = [2, 0, 1]
+            // CEILING: the position of each index.
+            Self.record("Sparse.Ordering.init(permutation:)", expected: 1) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try Sparse.Ordering(permutation: permutation))
+                } catch {
+                }
             }
         }
 
@@ -198,6 +229,12 @@
         }
 
         @Test
+        func `The order of a pattern`() {
+            guard let matrix = Self.tridiagonal() else { return }
+            Self.record("Sparse.Pattern.order", expected: 0) { Benchmark.consume(matrix.pattern.order) }
+        }
+
+        @Test
         func `The columns of a row of a pattern`() {
             guard let matrix = Self.tridiagonal() else { return }
             Self.record("Sparse.Pattern.columns(in:)", expected: 0) {
@@ -208,17 +245,20 @@
         @Test
         func `An elimination with its own ordering`() {
             guard let matrix = Self.tridiagonal() else { return }
-            // CEILING: the dissection ordering (9 for a pattern below its leaf), then the eight arrays of the elimination.
+            // CEILING: the dissection ordering (10 for a pattern below its leaf), then the seven arrays of the elimination.
             Self.record("Sparse.Elimination.init(_:)", expected: 17) { Benchmark.consume(Sparse.Elimination(matrix.pattern)) }
         }
 
         @Test
-        func `An elimination with a given ordering`() {
+        func `An elimination with a given ordering`() throws {
             guard let matrix = Self.tridiagonal() else { return }
-            let ordering = Sparse.Ordering.natural(order: Cardinal(UInt(4)))
-            // CEILING: five arrays it keeps and three of work: next, flag and counts.
-            Self.record("Sparse.Elimination.init(_:ordering:)", expected: 8) {
-                Benchmark.consume(Sparse.Elimination(matrix.pattern, ordering: ordering))
+            let ordering = try Sparse.Ordering.natural(order: Cardinal(UInt(4)))
+            // CEILING: four arrays it keeps and three of work: the placed entries, their counts and the nodes.
+            Self.record("Sparse.Elimination.init(_:ordering:)", expected: 7) {
+                do throws(Sparse.Error) {
+                    Benchmark.consume(try Sparse.Elimination(matrix.pattern, ordering: ordering))
+                } catch {
+                }
             }
         }
 

@@ -13,6 +13,14 @@ extension Sparse.Symmetric {
     }
 }
 
+extension Sparse.Symmetric.Entry {
+    @inlinable
+    internal var low: Int { Int(bitPattern: Swift.min(row, column)) }
+
+    @inlinable
+    internal var high: Int { Int(bitPattern: Swift.max(row, column)) }
+}
+
 extension Sparse.Symmetric.Entry: Equatable {}
 extension Sparse.Symmetric.Entry: Hashable where Scalar: Hashable {}
 extension Sparse.Symmetric.Entry: Sendable where Scalar: Sendable {}

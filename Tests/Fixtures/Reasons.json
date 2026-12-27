@@ -1,0 +1,583 @@
+[
+  {
+    "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
+    "digest": "bb4a6b668102c446-a2b7c5109944b2a8",
+    "claim": "safe",
+    "reason": "neighbours has laplacian.diagonal.count elements, one per row, and row comes from laplacian.entries, which numbers the rows of the same matrix.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
+    "digest": "ed4c53513ce96c38-a2b7c5109944b2a8",
+    "claim": "safe",
+    "reason": "neighbours has laplacian.diagonal.count elements, one per row, and column comes from laplacian.entries; init(order:entries:) refuses a column at or past the order.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
+    "digest": "0191a31349b1571c-a2b7c5109944b2a8",
+    "claim": "safe",
+    "reason": "j was appended to a row of neighbours by the loop above, as a row or column of laplacian.entries, and both are below the order, which is neighbours.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift scattered index",
+    "digest": "c6915046063ca39f-a9e64ca6a464f5c6",
+    "claim": "safe",
+    "reason": "column is `next() % UInt64(sums.count)`, so it is below sums.count, and the loop over sums.indices runs only when that count is not zero.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Elimination.swift init index",
+    "digest": "998ef82056c600dd-9479e2d98a406edc",
+    "claim": "safe",
+    "reason": "Both writers of a Pattern store only columns from the row itself up to below the order: init(order:entries:) refuses every other entry before compressed sees it. The position has one element per row: init(_:ordering:) throws for any other count, and dissection(of:leaf:) makes level one per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Elimination.swift init index",
+    "digest": "091a8e1794311f11-9479e2d98a406edc",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. source runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Elimination.swift init index",
+    "digest": "e76ebc6b78f9d1ee-9479e2d98a406edc",
+    "claim": "safe",
+    "reason": "range is one of the ranges Sparse.grouped returns beside entries: Sparse.ranges(of:) lays the counts of all items end to end from 0, so the last one ends at entries.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Elimination.swift init index",
+    "digest": "8ca5d1d4c6dbc267-9479e2d98a406edc",
+    "claim": "safe",
+    "reason": "`while i < k` holds and k numbers a row, of which nodes has one each. i starts as entry.column, a position in the ordering, and goes on as node.parent, which the line `if node.parent < 0 { node.parent = k }` has set to a row number, so i is never negative.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Elimination.swift init arithmetic",
+    "digest": "ad9c8d390cba7031-9479e2d98a406edc",
+    "claim": "safe",
+    "reason": "`if node.mark == k { break }` and `node.mark = k` let each node count at most once per k, so the count stays below the number of rows, which is the count of an array.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift ordering index",
+    "digest": "72d7709e9946bfa9-b13929f5e3ca9b30",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. descending holds such vertices only, and level has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift mark index",
+    "digest": "797d2aef25455cf8-92c8ff4c43f23db3",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. piece has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift split index",
+    "digest": "957747dac0935f9f-2862fc503e14de19",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. vertices is such a piece, and piece has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift search index",
+    "digest": "dcbe595636fc226b-3d0acc7e5d45fbc6",
+    "claim": "safe",
+    "reason": "neighbour comes from Pattern.adjacency, which pairs rows with stored columns, both below the order, and piece has one element per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift search arithmetic",
+    "digest": "ec94386df57b244a-3d0acc7e5d45fbc6",
+    "claim": "safe",
+    "reason": "depth is the level of a queued vertex. visit(_:at:) gives level 0 to the root and one more than its finder to each other vertex, and marks it so that it is queued once, so a level is below the number of vertices, the count of an array.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift search index",
+    "digest": "f2a9ea71a9a9f6e9-3d0acc7e5d45fbc6",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. piece has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift visit index",
+    "digest": "3dcdb9bb6988247e-d23e043f1d14c4fb",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. piece has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift visit index",
+    "digest": "2fdad0f95cba321a-d23e043f1d14c4fb",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. level starts as a copy of piece, so it has one element per vertex.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift adjacent index",
+    "digest": "469178f55932c6ac-91b26fa549a23d66",
+    "claim": "safe",
+    "reason": "ranges and neighbours are the pair Sparse.grouped returned to Pattern.adjacency: Sparse.ranges(of:) lays the counts of all items end to end from 0, so each range lies within the items.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift adjacent index",
+    "digest": "1924564d68bd233f-91b26fa549a23d66",
+    "claim": "safe",
+    "reason": "Every vertex here is below the order: work starts as piece.indices, later pieces are made of the queue, and visit(_:at:) adds only the root of a piece or a neighbour from Pattern.adjacency, which pairs rows with stored columns. Sparse.grouped returns one range per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift middle arithmetic",
+    "digest": "16ec89eeb28d2312-dc9ccf3a0c25fd04",
+    "claim": "safe",
+    "reason": "separate(from:depth:label:) hands on what search(from:label:) returned: the level of a queued vertex, which is below the number of vertices, the count of an array, and at least 2 by its guard.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift middle arithmetic",
+    "digest": "efcc8c97e7a85ec2-dc9ccf3a0c25fd04",
+    "claim": "safe",
+    "reason": "sizes counts each queued vertex once, in the loop above, so the sum of all sizes is queue.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift middle arithmetic",
+    "digest": "2ded2d97b9cfd339-dc9ccf3a0c25fd04",
+    "claim": "safe",
+    "reason": "Both are between 0 and queue.count: after adds up sizes, which count each queued vertex once, and count is queue.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift cut index",
+    "digest": "5b9ba873bf3ce9fd-c18736bd6fb6cbb7",
+    "claim": "safe",
+    "reason": "The neighbour comes from Pattern.adjacency, which pairs rows with stored columns, both below the order, and piece has one element per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Ordering.Dissection.swift cut index",
+    "digest": "38cd1580045f0d0e-c18736bd6fb6cbb7",
+    "claim": "safe",
+    "reason": "The neighbour comes from Pattern.adjacency, which pairs rows with stored columns, both below the order, and level starts as a copy of piece, one element per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift columns index",
+    "digest": "ac7788d79039d240-1a66d7483184568a",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. The guard before keeps row below rows.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift position arithmetic",
+    "digest": "7f2bdbd3164c637c-f37bd3859880967e",
+    "claim": "safe",
+    "reason": "`while low < high` holds, so the sum lies from low up to below high, both within the row range the subscript of Symmetric takes from pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift position arithmetic",
+    "digest": "86e7011d64dedfbc-f37bd3859880967e",
+    "claim": "safe",
+    "reason": "low and high stay within the row range the subscript of Symmetric takes from pattern.rows, whose bounds are counts of an array, so neither is negative and the difference fits.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift position index",
+    "digest": "679d710bcd59619f-f37bd3859880967e",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. The one caller, the subscript of Symmetric, hands over a range of pattern.rows, and middle lies from low up to below high within it.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift position arithmetic",
+    "digest": "70f2137d05d93899-f37bd3859880967e",
+    "claim": "safe",
+    "reason": "middle is below high by `while low < high`, so middle + 1 is at most high, an Int.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Pattern.swift adjacency index",
+    "digest": "190601f2388ef18a-56de899775ea5161",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. range is one of the pattern's own rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init precondition",
+    "digest": "60226973193d17f8-b5dbfb9515bc2495",
+    "claim": "safe",
+    "reason": "elimination.count is the upper bound of the last range of Sparse.ranges(of:), which starts at 0 and adds counts that Elimination.init(_:placed:) only counts up from 0, or 0 where there is none.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init precondition",
+    "digest": "ad50316ff0d0d8de-b5dbfb9515bc2495",
+    "claim": "safe",
+    "reason": "elimination.count is the upper bound of the last range of Sparse.ranges(of:), which starts at 0 and adds counts that Elimination.init(_:placed:) only counts up from 0, or 0 where there is none.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init index",
+    "digest": "577255a5d8276e3a-b5dbfb9515bc2495",
+    "claim": "safe",
+    "reason": "factor returns nil or the k of its loop over elimination.rows, and the permutation has one element per row: init(_:ordering:) of Elimination throws for any other count, and a dissection numbers each vertex once.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor precondition",
+    "digest": "097fb27b7b412724-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "order is pivots.count, so it is not negative, and pivots was made in init one per row of elimination.rows, an array of 16-byte ranges in memory, so three times that many 8-byte integers is a byte count that fits.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor precondition",
+    "digest": "2ec0b8773eab07a0-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "order is pivots.count, the count of an array of the same Scalar that init made, so the capacity is not negative and its byte count fits.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "9e109ae326f5d123-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "stored runs over a range of elimination.rows, which Elimination.init(_:placed:) takes from Sparse.grouped together with entries; those ranges lie end to end from 0 to entries.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "66211c50b13f4b8f-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "init throws .pattern unless the matrix has the elimination's pattern. source is a position in that pattern, set in Elimination.init(_:placed:) from its row ranges, and compressed and adding store one value per position.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "bef45464689da0d0-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "The loop condition `i < k` holds, and k numbers a row of elimination.rows; parent has one element per row. i starts as a column of an entry and goes on as a parent, which the symbolic pass has set to a row number for every i it reached, so i is not negative.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "50c7581d9386d0fc-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "i was put in path by the loop above only while `i < k`, and k numbers a row; elimination.columns has one range per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "c679d29bd508a4ed-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so filled[i] never passes the end of column i and p stays below it, within the rows that init made elimination.count long.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "a50cf16835a4ddc8-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so filled[i] never passes the end of column i and p stays below it, within the values that init made elimination.count long.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "ef8dcc07746d4a74-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "i was put in path by the loop above only while `i < k`, and k numbers a row; init makes pivots one per row.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "1028ae3b9b9f83e2-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so column i still has a free place at filled[i] when row k reaches it, below elimination.count, the length init gave rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "c32db2600643a236-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so column i still has a free place at filled[i] when row k reaches it, below elimination.count, the length init gave values.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor arithmetic",
+    "digest": "18c0c276e6e654f3-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "end is a place in rows, an array init made: filled starts at the lower bound of the column's range and moves one step for each of the entries the symbolic pass counted, so end + 1 is at most elimination.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
+    "digest": "2280df9a857138aa-4ab1cc5ab2dba90b",
+    "claim": "safe",
+    "reason": "k numbers a row of elimination.rows, and init makes pivots elimination.rows.count long.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve precondition",
+    "digest": "dd906f30a234d734-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "pivots is an array of the same Scalar, so its count is not negative and its byte count fits.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "6198e0ab3230845b-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "The guard before makes b.count the order, and original is an element of the elimination's permutation, of which init(permutation:), natural(order:) and Dissection.ordering() make each number below that count once; Elimination holds an ordering of its pattern's order only.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "8582613a68fb05f5-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "Factorization's only initializer makes rows and values elimination.count long and pivots one per row, and p runs over a range of elimination.columns, which Sparse.ranges(of:) lays end to end from 0 to elimination.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "324f0c59652a19e3-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "Factorization's only initializer makes rows and values elimination.count long and pivots one per row, and p runs over a range of elimination.columns, which Sparse.ranges(of:) lays end to end from 0 to elimination.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "ad49584d2c179c4a-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "Factorization's only initializer makes rows and values elimination.count long and pivots one per row, and p runs over a range of elimination.columns, which Sparse.ranges(of:) lays end to end from 0 to elimination.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "a587577bd08155d2-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "Factorization's only initializer makes rows and values elimination.count long and pivots one per row, and p runs over a range of elimination.columns, which Sparse.ranges(of:) lays end to end from 0 to elimination.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift solve index",
+    "digest": "fd649004b441063b-169ff6c10ccdf8b1",
+    "claim": "safe",
+    "reason": "The guard before makes x.count the order, and original is an element of the elimination's permutation, of which init(permutation:), natural(order:) and Dissection.ordering() make each number below that count once; Elimination holds an ordering of its pattern's order only.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift compressed arithmetic",
+    "digest": "0e1c43d95ed2c21a-579d803b9e95216a",
+    "claim": "safe",
+    "reason": "order is the length of the arrays that Sparse.grouped made two lines above, and entries is an array of elements of at least 16 bytes, so both counts are far below half of Int.max.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift compressed index",
+    "digest": "aa2d551ab46d2527-579d803b9e95216a",
+    "claim": "safe",
+    "reason": "range is one of the ranges Sparse.grouped returned beside sorted: Sparse.ranges(of:) lays the counts of all items end to end from 0, so the last one ends at sorted.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift compressed range",
+    "digest": "e333a7a097ec1856-579d803b9e95216a",
+    "claim": "safe",
+    "reason": "start is columns.count as read at the top of the same pass, and the lines between only append to columns.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift subscript index",
+    "digest": "4a8e04ca0412874d-61546f148056d002",
+    "claim": "safe",
+    "reason": "The guard before gives `high < order`, which is rows.count, and low is the smaller of the two; Int(exactly:) of an Ordinal is never negative.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift subscript index",
+    "digest": "edbfcbb7bc9351fb-61546f148056d002",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position(of:in:) returns a position within the row range it was given.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift entries index",
+    "digest": "a96acc29184c8c81-ceaa721fc1a7eebb",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift entries index",
+    "digest": "8d78ffd8f8ced054-ceaa721fc1a7eebb",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift diagonal index",
+    "digest": "69f9c24fa898b1cd-68a9cdc98619d143",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. No row range is empty: compressed appends the last sum of each row after its loop, and adding merges rows that hold at least their diagonal.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift norm index",
+    "digest": "9503cd3225807381-fb80388896a7646c",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift norm index",
+    "digest": "ba4163c03c149fb3-fb80388896a7646c",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift norm index",
+    "digest": "58e8bdfc62dbcc7a-fb80388896a7646c",
+    "claim": "safe",
+    "reason": "row numbers a range of pattern.rows, and sums is made pattern.rows.count long at the top of this property.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift norm index",
+    "digest": "8123f33508a9fab4-fb80388896a7646c",
+    "claim": "safe",
+    "reason": "Both writers of a Pattern store only columns from the row itself up to below the order: init(order:entries:) refuses every other entry before compressed sees it. sums is made pattern.rows.count long at the top of this property.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift apply index",
+    "digest": "8f3c28a7361699ab-366f7193972c6a7a",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. No row range is empty: compressed appends the last sum of each row after its loop, and adding merges rows that hold at least their diagonal.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift apply index",
+    "digest": "440ac0a21648e5ea-366f7193972c6a7a",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift apply index",
+    "digest": "3ad0a2bf50fe988c-366f7193972c6a7a",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift apply index",
+    "digest": "878b5dd3eaf776b1-366f7193972c6a7a",
+    "claim": "safe",
+    "reason": "The guard at the top makes vector.count the order. Both writers of a Pattern store only columns from the row itself up to below the order: init(order:entries:) refuses every other entry before compressed sees it.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding index",
+    "digest": "ab44d3f241bff6e2-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "This branch runs only where other.pattern == pattern, and compressed and adding store one value per column, so other.values is as long as sums, whose indices position runs over.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding index",
+    "digest": "e2724a80502f6b80-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. The condition before it, `p < row.upperBound`, keeps p in a range of pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding index",
+    "digest": "4d15ec20c1c6fd3e-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. The condition before it, `q < added.upperBound`, keeps q in a range of other.pattern.rows.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding index",
+    "digest": "38d97140a35511fc-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. `left <= right` holds only where p is in its row: past the end left is Int.max, no column is Int.max, and the loop runs only while one of the two rows goes on.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding arithmetic",
+    "digest": "59ab20c4c73440bc-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "p is in its row here, as `left <= right` holds only then, so p + 1 is at most row.upperBound, an Int.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding index",
+    "digest": "b52d092f3bf5c6d0-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. `right <= left` holds only where q is in its row: past the end right is Int.max, no column is Int.max, and the loop runs only while one of the two rows goes on.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding arithmetic",
+    "digest": "f6e622a761608255-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "q is in its row here, as `right <= left` holds only then, so q + 1 is at most added.upperBound, an Int.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.Symmetric.swift adding range",
+    "digest": "3ced7492e82a3c69-fd01324a4e165df0",
+    "claim": "safe",
+    "reason": "start is columns.count as read at the top of the same pass, and the lines between only append to columns.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift ranges arithmetic",
+    "digest": "0441986397621455-0d7fb755725aaad2",
+    "claim": "safe",
+    "reason": "The callers hand over how many items of an array have each key (Sparse.grouped), or how many entries each column of a factor has (Elimination.init(_:placed:)), which that initializer counts up one at a time in as many steps of its loop. The sum is a number of steps taken, which no run brings near Int.max.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift ranges range",
+    "digest": "71f0d80669c2ce1c-0d7fb755725aaad2",
+    "claim": "safe",
+    "reason": "upper is lower + count, and count is never negative: take(_:_:) and Elimination.init(_:placed:) make the counts from 0 by adding 1.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift grouped index",
+    "digest": "493454b753b1c5c6-2800f8f5c8c2bf2d",
+    "claim": "safe",
+    "reason": "index numbers a range of ranges, and Sparse.ranges(of: next) appends one range per element of next.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift grouped index",
+    "digest": "c73b909bd7efc542-2800f8f5c8c2bf2d",
+    "claim": "safe",
+    "reason": "next holds the lower bound of each key's range and moves one step per item of that key, and the range is as long as the number of such items counted above, so the slot is within that range and below items.count.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift take index",
+    "digest": "3c0135644d1e2caa-0d7fb755725aaad2",
+    "claim": "safe",
+    "reason": "Every caller hands over a key below next.count: grouped takes rows or columns below the order (init(order:entries:) refuses others, Elimination takes positions of an ordering, Pattern.adjacency rows and stored columns), and Dissection.middle takes levels up to depth for depth + 1 sizes.",
+    "writer": 9987
+  },
+  {
+    "place": "Sources/Sparse/Sparse.swift take arithmetic",
+    "digest": "02ae62177857d534-0d7fb755725aaad2",
+    "claim": "safe",
+    "reason": "slot starts at 0 or at the start of a range within an array, and moves one step for each item of that array, so it is at most the array's count.",
+    "writer": 9987
+  }
+]

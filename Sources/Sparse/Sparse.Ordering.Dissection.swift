@@ -1,190 +1,162 @@
 extension Sparse.Ordering {
-    @usableFromInline
     internal struct Dissection {
-        let order: Int
-        let starts: [Int]
-        let neighbours: [Int]
-        let leaf: Int
+        let neighbours: [(vertex: Int, neighbour: Int)]
+        let ranges: [Range<Int>]
+        let leaf: Cardinal
         var piece: [Int]
         var level: [Int]
-        var permutation: [Int]
-        var queue: [Int]
+        var descending: [Int] = []
+        var queue: [(vertex: Int, level: Int)] = []
+        var work: [[Int]]
         var stamp = 0
 
-        init(pattern: Sparse.Pattern, leaf: Int) {
-            let adjacency = pattern.adjacency()
-            self.order = pattern.order
-            self.starts = adjacency.starts
-            self.neighbours = adjacency.neighbours
+        init(pattern: Sparse.Pattern, leaf: Cardinal) {
+            (neighbours, ranges) = pattern.adjacency()
             self.leaf = leaf
-            self.piece = [Int](repeating: 0, count: pattern.order)
-            self.level = [Int](repeating: -1, count: pattern.order)
-            self.permutation = [Int](repeating: -1, count: pattern.order)
-            self.queue = [Int](repeating: 0, count: pattern.order)
+            piece = [Int](repeating: 0, count: pattern.order)
+            level = piece
+            work = [Array(piece.indices)]
+            descending.reserveCapacity(pattern.order)
+            queue.reserveCapacity(pattern.order)
         }
     }
 }
 
 extension Sparse.Ordering.Dissection {
     mutating func ordering() -> Sparse.Ordering {
-        var work: [(vertices: [Int], first: Int)] = [(Array(0..<order), 0)]
-        while let (vertices, first) = work.popLast() {
-            stamp += 1
-            for vertex in vertices { piece[vertex] = stamp }
-            let reached = search(from: vertices[0])
-            if reached < vertices.count {
-                var start = first
-                let component = Array(queue[0..<reached])
-                work.append((component, start))
-                start += reached
-                let label = piece[vertices[0]]
-                stamp += 1
-                for vertex in component { piece[vertex] = stamp }
-                for vertex in vertices where piece[vertex] == label {
-                    let count = search(from: vertex)
-                    let next = Array(queue[0..<count])
-                    stamp += 1
-                    for member in next { piece[member] = stamp }
-                    work.append((next, start))
-                    start += count
-                }
-                continue
+        while let vertices = work.popLast() {
+            guard let root = vertices.first else { continue }
+            let label = mark(vertices)
+            let depth = search(from: root, label: label)
+            if queue.count < vertices.count {
+                split(vertices, label: label)
+            } else if Cardinal(UInt(bitPattern: queue.count)) <= leaf {
+                descending.append(contentsOf: queue.lazy.map(\.vertex))
+            } else {
+                separate(from: root, depth: depth, label: label)
             }
-            if vertices.count <= leaf {
-                number(vertices.count, from: first)
-                continue
-            }
-            guard let cut = separate(vertices, from: first) else {
-                number(vertices.count, from: first)
-                continue
-            }
-            work.append(contentsOf: cut)
         }
-        return Sparse.Ordering(permutation: permutation)
+        descending.reverse()
+        for (index, original) in descending.enumerated() { level[original] = index }
+        return Sparse.Ordering(permutation: descending, position: level)
     }
 
-    mutating func number(_ count: Int, from first: Int) {
-        var index = 0
-        while index < count {
-            permutation[first + count - 1 - index] = queue[index]
-            index += 1
-        }
-    }
-
-    mutating func search(from root: Int) -> Int {
-        let label = piece[root]
+    mutating func mark(_ vertices: [Int]) -> Int {
         stamp += 1
-        let seen = stamp
-        piece[root] = seen
-        queue[0] = root
-        level[root] = 0
-        var head = 0
-        var tail = 1
-        while head < tail {
-            let vertex = queue[head]
-            head += 1
-            var position = starts[vertex]
-            let positionEnd = starts[vertex + 1]
-            while position < positionEnd {
-                let neighbour = neighbours[position]
-                if piece[neighbour] == label {
-                    piece[neighbour] = seen
-                    level[neighbour] = level[vertex] + 1
-                    queue[tail] = neighbour
-                    tail += 1
-                }
-                position += 1
-            }
-        }
-        var index = 0
-        while index < tail {
-            piece[queue[index]] = label
-            index += 1
-        }
-        return tail
+        for vertex in vertices { piece[vertex] = stamp }
+        return stamp
     }
 
-    mutating func separate(_ vertices: [Int], from first: Int) -> [(vertices: [Int], first: Int)]? {
-        var root = vertices[0]
-        var count = search(from: root)
-        var depth = level[queue[count - 1]]
+    mutating func split(_ vertices: [Int], label: Int) {
+        for vertex in vertices where piece[vertex] == label {
+            _ = search(from: vertex, label: label)
+            var component: [Int] = []
+            component.reserveCapacity(queue.count)
+            component.append(contentsOf: queue.lazy.map(\.vertex))
+            _ = mark(component)
+            work.append(component)
+        }
+    }
+
+    mutating func search(from root: Int, label: Int) -> Int {
+        stamp += 1
+        queue.removeAll(keepingCapacity: true)
+        visit(root, at: 0)
+        var depth = 0
+        var head = 0
+        while head < queue.count {
+            let vertex: Int
+            (vertex, depth) = queue[head]
+            head += 1
+            for (_, neighbour) in adjacent(to: vertex) where piece[neighbour] == label {
+                visit(neighbour, at: depth + 1)
+            }
+        }
+        for (vertex, _) in queue { piece[vertex] = label }
+        return depth
+    }
+
+    mutating func visit(_ vertex: Int, at depth: Int) {
+        piece[vertex] = stamp
+        level[vertex] = depth
+        queue.append((vertex, depth))
+    }
+
+    func adjacent(to vertex: Int) -> ArraySlice<(vertex: Int, neighbour: Int)> {
+        neighbours[ranges[vertex]]
+    }
+
+    mutating func separate(from start: Int, depth initial: Int, label: Int) {
+        var root = start
+        var depth = initial
         var round = 0
         while round < 8 {
-            var candidate = queue[count - 1]
+            var candidate = root
             var least = Int.max
-            var index = count - 1
-            while index >= 0, level[queue[index]] == depth {
-                let vertex = queue[index]
-                let degree = starts[vertex + 1] - starts[vertex]
+            for (vertex, level) in queue.reversed() {
+                guard level == depth else { break }
+                let degree = adjacent(to: vertex).count
                 if degree < least {
                     least = degree
                     candidate = vertex
                 }
-                index -= 1
             }
-            let reached = search(from: candidate)
-            let reach = level[queue[reached - 1]]
+            let reach = search(from: candidate, label: label)
             if reach <= depth {
-                count = search(from: root)
+                depth = search(from: root, label: label)
                 break
             }
             root = candidate
-            count = reached
             depth = reach
             round += 1
         }
-        guard depth >= 2 else { return nil }
+        guard depth >= 2 else {
+            descending.append(contentsOf: queue.lazy.map(\.vertex))
+            return
+        }
+        cut(at: middle(depth: depth), label: label)
+    }
+
+    func middle(depth: Int) -> Int {
+        let count = queue.count
+        let margin = 3 * (count / 10) + (3 * (count % 10) + 9) / 10
         var sizes = [Int](repeating: 0, count: depth + 1)
-        var index = 0
-        while index < count {
-            sizes[level[queue[index]]] += 1
-            index += 1
-        }
-        var chosen = -1
-        var middle = -1
-        var before = sizes[0]
-        var candidate = 1
-        while candidate < depth {
-            let after = before + sizes[candidate]
-            if middle < 0 && 2 * after >= count { middle = candidate }
-            if 10 * before >= 3 * count && 10 * after <= 7 * count {
-                if chosen < 0 || sizes[candidate] < sizes[chosen] { chosen = candidate }
+        for (_, level) in queue { _ = Sparse.take(&sizes, level) }
+        var chosen: Int?
+        var middle: Int?
+        var least = Int.max
+        var after = 0
+        for (candidate, size) in sizes.enumerated() {
+            let before = after
+            after += size
+            let rest = count - after
+            guard candidate > 0, candidate < depth else { continue }
+            if middle == nil && after >= rest { middle = candidate }
+            if before >= margin && rest >= margin && size < least {
+                least = size
+                chosen = candidate
             }
-            before = after
-            candidate += 1
         }
-        if chosen < 0 { chosen = middle >= 0 ? middle : depth / 2 }
-        let label = piece[root]
+        return chosen ?? middle ?? depth / 2
+    }
+
+    mutating func cut(at middle: Int, label: Int) {
         var near: [Int] = []
         var far: [Int] = []
         var cut: [Int] = []
-        index = 0
-        while index < count {
-            let vertex = queue[index]
-            let at = level[vertex]
-            if at < chosen {
-                near.append(vertex)
-            } else if at > chosen {
+        for (vertex, depth) in queue {
+            if depth > middle {
                 far.append(vertex)
+            } else if depth == middle
+                && adjacent(to: vertex).contains(where: { piece[$0.neighbour] == label && level[$0.neighbour] > middle })
+            {
+                cut.append(vertex)
             } else {
-                var touches = false
-                var position = starts[vertex]
-                let positionEnd = starts[vertex + 1]
-                while position < positionEnd {
-                    let neighbour = neighbours[position]
-                    if piece[neighbour] == label && level[neighbour] == chosen + 1 {
-                        touches = true
-                        break
-                    }
-                    position += 1
-                }
-                if touches { cut.append(vertex) } else { near.append(vertex) }
+                near.append(vertex)
             }
-            index += 1
         }
-        for (index, vertex) in cut.enumerated() {
-            permutation[first + near.count + far.count + index] = vertex
-        }
-        return [(near, first), (far, first + near.count)]
+        descending.append(contentsOf: cut.reversed())
+        work.append(near)
+        work.append(far)
     }
 }

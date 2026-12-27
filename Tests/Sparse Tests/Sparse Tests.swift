@@ -11,7 +11,7 @@ extension `Sparse Tests` {
     }
 
     static func distance(_ a: [Double], _ b: [Double]) -> Double {
-        zip(a, b).reduce(0) { Swift.max($0, Swift.abs($1.0 - $1.1)) }
+        a.count != b.count ? .infinity : zip(a, b).reduce(0) { Swift.max($0, Swift.abs($1.0 - $1.1)) }
     }
 
     static func vector(_ order: Int) -> [Double] {
@@ -65,11 +65,45 @@ extension `Sparse Tests` {
             }
         }
 
+        @Test(arguments: [(0, 3), (3, 0), (UInt.max, 0), (0, UInt.max)] as [(UInt, UInt)])
+        func `A row or column at or past the order is refused with its place`(row: UInt, column: UInt) throws {
+            #expect(throws: Sparse.Error.index(row: Ordinal(row), column: Ordinal(column))) {
+                try Sparse.Symmetric<Double>(order: 3, entries: [.init(Ordinal(row), Ordinal(column), 1)])
+            }
+        }
+
+        @Test
+        func `An order that no array can have is refused`() {
+            #expect(throws: Sparse.Error.order) { try Sparse.Symmetric<Double>(order: .max, entries: []) }
+            #expect(throws: Sparse.Error.order) { try Sparse.Ordering.natural(order: .max) }
+        }
+
+        @Test
+        func `A model matrix of an order that no array can have is refused`() {
+            let half = Cardinal(UInt(1) << 32)
+            #expect(throws: Sparse.Error.order) {
+                try Sparse.Symmetric<Double>.tridiagonal(order: .max, diagonal: 2, subdiagonal: -1)
+            }
+            #expect(throws: Sparse.Error.order) { try Sparse.Symmetric<Double>.laplacian(rows: .max, columns: 1) }
+            #expect(throws: Sparse.Error.order) { try Sparse.Symmetric<Double>.laplacian(rows: half, columns: half) }
+            #expect(throws: Sparse.Error.order) { try Sparse.Symmetric<Double>.scattered(order: .max, perRow: 1) }
+        }
+
+        @Test(arguments: [3, UInt.max])
+        func `A place outside the matrix has no value and no columns`(outside: UInt) throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 3, entries: [.init(2, 2, 1)])
+            #expect(matrix[Ordinal(outside), 0] == nil)
+            #expect(matrix[0, Ordinal(outside)] == nil)
+            #expect(matrix.pattern.columns(in: Ordinal(outside)) == nil)
+            #expect(matrix[2, 2] == 1)
+            #expect(matrix.pattern.columns(in: 2) == [2])
+        }
+
         @Test
         func `Each row holds its columns from the diagonal up in increasing order`() throws {
             let matrix = try Sparse.Symmetric<Double>.scattered(order: 50, perRow: 4, seed: 7)
             for row in 0..<50 {
-                let columns = Array(matrix.pattern.columns(in: Ordinal(UInt(row))))
+                let columns = Array(try #require(matrix.pattern.columns(in: Ordinal(UInt(row)))))
                 #expect(columns.first == row)
                 #expect(zip(columns, columns.dropFirst()).allSatisfy { $0 < $1 })
             }
@@ -97,7 +131,7 @@ extension `Sparse Tests` {
             let matrix = try Sparse.Symmetric<Double>.scattered(order: 60, perRow: 5, seed: 3)
             let x = `Sparse Tests`.vector(60)
             let expected = `Sparse Tests`.dense(matrix.dense, times: x)
-            #expect(`Sparse Tests`.distance(matrix.applied(to: x), expected) < 1e-12)
+            #expect(`Sparse Tests`.distance(try matrix.applied(to: x), expected) < 1e-12)
         }
 
         @Test
@@ -107,10 +141,37 @@ extension `Sparse Tests` {
             let sum = try a.adding(b, scaledBy: -2.5)
             let places = (0..<40).flatMap { row in (0..<40).map { (Ordinal(UInt(row)), Ordinal(UInt($0))) } }
             for (row, column) in places {
-                #expect(sum[row, column] == a[row, column] - 2.5 * b[row, column])
+                #expect(try sum[row, column] == #require(a[row, column]) - 2.5 * #require(b[row, column]))
             }
             #expect(try a.adding(b, scaledBy: 0).pattern == sum.pattern)
             #expect(throws: Sparse.Error.order) { try a.adding(try .laplacian(rows: 2, columns: 2)) }
+        }
+
+        @Test
+        func `A sum on one pattern keeps it and adds entry by entry`() throws {
+            let a = try Sparse.Symmetric<Double>(order: 3, entries: [.init(0, 0, 1), .init(0, 2, -2), .init(1, 1, 4)])
+            let sum = try a.adding(a.scaled(by: 10), scaledBy: 0.5)
+            #expect(sum.pattern == a.pattern)
+            #expect(sum.entries.map(\.value) == [6, -12, 24, 0])
+        }
+
+        @Test
+        func `A product replaces what the result held`() throws {
+            let matrix = try Sparse.Symmetric<Double>(order: 2, entries: [.init(0, 0, 2), .init(0, 1, 1), .init(1, 1, 3)])
+            var result: [Double] = [50, 70]
+            try matrix.apply(to: [1, 10], into: &result)
+            #expect(result == [12, 31])
+        }
+
+        @Test(arguments: [(2, 3), (4, 3), (3, 2), (3, 4)])
+        func `A vector of another length than the order is refused and leaves the result as it was`(input: Int, output: Int) throws {
+            let matrix = try Sparse.Symmetric<Double>.tridiagonal(order: 3, diagonal: 2, subdiagonal: -1)
+            let factorization = try matrix.factorization()
+            let vector = [Double](repeating: 1, count: input)
+            var result = [Double](repeating: 9, count: output)
+            #expect(throws: Sparse.Error.order) { try matrix.apply(to: vector, into: &result) }
+            #expect(throws: Sparse.Error.order) { try factorization.solve(vector, into: &result) }
+            #expect(result == [Double](repeating: 9, count: output))
         }
 
         @Test
@@ -122,7 +183,7 @@ extension `Sparse Tests` {
             for shift in [0.0, 0.01, 0.05, 0.1] {
                 let matrix = try stiffness.adding(mass, scaledBy: -shift)
                 let factorization = try Sparse.Symmetric.Factorization(matrix, elimination: elimination)
-                #expect(`Sparse Tests`.distance(factorization.solved(matrix.applied(to: x)), x) < 1e-10)
+                #expect(`Sparse Tests`.distance(try factorization.solved(try matrix.applied(to: x)), x) < 1e-10)
             }
         }
 
@@ -150,9 +211,57 @@ extension `Sparse Tests` {
         }
 
         @Test
+        func `An ordering holds each index below its count once`() throws {
+            let ordering = try Sparse.Ordering(permutation: [2, 0, 1])
+            #expect(ordering.position == [1, 2, 0])
+            #expect(try Sparse.Ordering(permutation: [0, 1, 2]) == .natural(order: 3))
+        }
+
+        @Test(arguments: [[0, 0], [0, 2], [-1, 0], [1, 1]])
+        func `A list that is no permutation is refused`(permutation: [Int]) {
+            #expect(throws: Sparse.Error.permutation) { try Sparse.Ordering(permutation: permutation) }
+        }
+
+        @Test
+        func `An elimination refuses an ordering of another order`() throws {
+            let pattern = try Sparse.Symmetric<Double>.laplacian(rows: 2, columns: 2).pattern
+            #expect(throws: Sparse.Error.order) { try Sparse.Elimination(pattern, ordering: .natural(order: 3)) }
+            #expect(throws: Sparse.Error.order) { try Sparse.Elimination(pattern, ordering: .natural(order: 5)) }
+        }
+
+        @Test
+        func `A piece no larger than the leaf is numbered from the last vertex reached to the first`() throws {
+            let pattern = try Sparse.Symmetric<Double>.tridiagonal(order: 5, diagonal: 2, subdiagonal: -1).pattern
+            #expect(Sparse.Ordering.dissection(of: pattern, leaf: 5).permutation == [4, 3, 2, 1, 0])
+            #expect(Sparse.Ordering.dissection(of: pattern, leaf: .max).permutation == [4, 3, 2, 1, 0])
+        }
+
+        @Test(arguments: [[1, 0, 2], [5, 2, 4, 0, 1, 6, 3], [0, 1, 2, 3, 4, 5, 6]])
+        func `A path is cut at its middle vertex, wherever its numbering starts`(path: [Int]) throws {
+            let entries = zip(path, path.dropFirst()).map { a, b in
+                Sparse.Symmetric<Double>.Entry(Ordinal(UInt(a)), Ordinal(UInt(b)), -1)
+            }
+            let pattern = try Sparse.Symmetric<Double>(order: Cardinal(UInt(path.count)), entries: entries).pattern
+            let permutation = Sparse.Ordering.dissection(of: pattern, leaf: 1).permutation
+            let half = path.count / 2
+            #expect(permutation.last == path[half])
+            #expect(Set(permutation.prefix(half)) == Set(path.prefix(half)) || Set(permutation.prefix(half)) == Set(path.suffix(half)))
+        }
+
+        @Test
+        func `Where no level leaves three tenths on each side, the level that holds the middle is the cut`() throws {
+            var places = [(0, 1), (1, 2), (2, 3)]
+            for wide in 4..<14 { places += [(3, wide), (wide, 14)] }
+            let entries = places.map { Sparse.Symmetric<Double>.Entry(Ordinal(UInt($0.0)), Ordinal(UInt($0.1)), -1) }
+            let pattern = try Sparse.Symmetric<Double>(order: 15, entries: entries).pattern
+            let permutation = Sparse.Ordering.dissection(of: pattern, leaf: 4).permutation
+            #expect(Set(permutation.suffix(10)) == Set(4..<14))
+        }
+
+        @Test
         func `On a grid a dissection fills in far less than the natural order`() throws {
             let pattern = try Sparse.Symmetric<Double>.laplacian(rows: 100, columns: 100).pattern
-            let natural = Sparse.Elimination(pattern, ordering: .natural(order: Cardinal(UInt(pattern.order)))).count
+            let natural = try Sparse.Elimination(pattern, ordering: .natural(order: Cardinal(UInt(pattern.order)))).count
             let dissected = Sparse.Elimination(pattern).count
             #expect(natural > 900_000)
             #expect(dissected * 3 < natural)
@@ -164,10 +273,10 @@ extension `Sparse Tests` {
         @Test(arguments: [1, 2, 7, 48, 1000])
         func `A solve inverts the product`(leaf: Int) throws {
             let matrix = try Sparse.Symmetric<Double>.scattered(order: 300, perRow: 4, seed: 11)
-            let elimination = Sparse.Elimination(matrix.pattern, ordering: .dissection(of: matrix.pattern, leaf: Cardinal(UInt(leaf))))
+            let elimination = try Sparse.Elimination(matrix.pattern, ordering: .dissection(of: matrix.pattern, leaf: Cardinal(UInt(leaf))))
             let factorization = try Sparse.Symmetric.Factorization(matrix, elimination: elimination)
             let x = `Sparse Tests`.vector(300)
-            #expect(`Sparse Tests`.distance(factorization.solved(matrix.applied(to: x)), x) < 1e-12)
+            #expect(`Sparse Tests`.distance(try factorization.solved(try matrix.applied(to: x)), x) < 1e-12)
         }
 
         @Test
@@ -176,7 +285,7 @@ extension `Sparse Tests` {
                 .adding(try .tridiagonal(order: 300, diagonal: 1, subdiagonal: 0), scaledBy: -3.3)
             let factorization = try matrix.factorization()
             let x = `Sparse Tests`.vector(300)
-            #expect(`Sparse Tests`.distance(factorization.solved(matrix.applied(to: x)), x) < 1e-9)
+            #expect(`Sparse Tests`.distance(try factorization.solved(try matrix.applied(to: x)), x) < 1e-9)
         }
 
         @Test(arguments: [0.5, 1.7, 3.3, 4.0001, 7.9])
@@ -198,6 +307,13 @@ extension `Sparse Tests` {
             let inertia = try matrix.factorization().inertia
             #expect(inertia.negative == below)
             #expect(inertia.positive == rows * columns - below)
+        }
+
+        @Test
+        func `A matrix of order zero factors and solves the empty system`() throws {
+            let factorization = try Sparse.Symmetric<Double>(order: 0, entries: []).factorization()
+            #expect(factorization.elimination.count == 0)
+            #expect(try factorization.solved([]) == [])
         }
 
         @Test

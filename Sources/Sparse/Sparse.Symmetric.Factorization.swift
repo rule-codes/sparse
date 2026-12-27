@@ -23,10 +23,9 @@ extension Sparse.Symmetric.Factorization {
     @inlinable
     public init(_ matrix: Sparse.Symmetric<Scalar>, elimination: Sparse.Elimination) throws(Sparse.Error) {
         guard matrix.pattern == elimination.pattern else { throw .pattern }
-        let order = matrix.order
         var rows = [Int](repeating: 0, count: elimination.count)
         var values = [Scalar](repeating: 0, count: elimination.count)
-        var pivots = [Scalar](repeating: 0, count: order)
+        var pivots = [Scalar](repeating: 0, count: elimination.rows.count)
         let failed = Self.factor(
             matrix.values,
             elimination: elimination,
@@ -34,7 +33,7 @@ extension Sparse.Symmetric.Factorization {
             values: &values,
             pivots: &pivots
         )
-        if failed >= 0 { throw .singular(elimination.ordering.permutation[failed]) }
+        if let failed { throw .singular(elimination.ordering.permutation[failed]) }
         self.elimination = elimination
         self.rows = rows
         self.values = values
@@ -48,79 +47,68 @@ extension Sparse.Symmetric.Factorization {
         rows: inout [Int],
         values: inout [Scalar],
         pivots: inout [Scalar]
-    ) -> Int {
+    ) -> Int? {
         let order = pivots.count
-        let width = Swift.max(order, 1)
-        let filled = UnsafeMutablePointer<Int>.allocate(capacity: 3 * width)
-        let flag = unsafe filled + width
-        let path = unsafe flag + width
-        let y = UnsafeMutablePointer<Scalar>.allocate(capacity: width)
+        let filled = UnsafeMutablePointer<Int>.allocate(capacity: 3 * order)
+        let flag = unsafe filled + order
+        let path = unsafe flag + order
+        let y = UnsafeMutablePointer<Scalar>.allocate(capacity: order)
         defer {
             unsafe filled.deallocate()
             unsafe y.deallocate()
         }
-        unsafe filled.initialize(repeating: 0, count: order)
+        for (column, range) in elimination.columns.enumerated() { unsafe (filled + column).initialize(to: range.lowerBound) }
         unsafe flag.initialize(repeating: -1, count: order)
         unsafe y.initialize(repeating: 0, count: order)
         return input.withUnsafeBufferPointer { input in
             elimination.parent.withUnsafeBufferPointer { parent in
-                elimination.columnStarts.withUnsafeBufferPointer { columnStarts in
-                    elimination.rowStarts.withUnsafeBufferPointer { rowStarts in
-                        elimination.rowColumns.withUnsafeBufferPointer { rowColumns in
-                            elimination.sources.withUnsafeBufferPointer { sources in
-                                rows.withUnsafeMutableBufferPointer { rows in
-                                    values.withUnsafeMutableBufferPointer { values in
-                                        pivots.withUnsafeMutableBufferPointer { pivots in
-                                            var k = 0
-                                            while k < order {
-                                                var top = order
-                                                unsafe flag[k] = k
-                                                var stored = unsafe rowStarts[k]
-                                                let storedEnd = unsafe rowStarts[k + 1]
-                                                while stored < storedEnd {
-                                                    var i = unsafe rowColumns[stored]
-                                                    unsafe y[i] += input[sources[stored]]
-                                                    var length = 0
-                                                    while unsafe i < k && flag[i] != k {
-                                                        unsafe path[length] = i
-                                                        length += 1
-                                                        unsafe flag[i] = k
-                                                        i = unsafe parent[i]
-                                                    }
-                                                    while length > 0 {
-                                                        length -= 1
-                                                        top -= 1
-                                                        unsafe path[top] = path[length]
-                                                    }
-                                                    stored += 1
-                                                }
-                                                var pivot = unsafe y[k]
-                                                unsafe y[k] = 0
-                                                while top < order {
-                                                    let i = unsafe path[top]
-                                                    top += 1
-                                                    let yi = unsafe y[i]
-                                                    unsafe y[i] = 0
-                                                    let start = unsafe columnStarts[i]
-                                                    let end = unsafe start + filled[i]
-                                                    var p = start
-                                                    while p < end {
-                                                        unsafe y[rows[p]] -= values[p] * yi
-                                                        p += 1
-                                                    }
-                                                    let l = unsafe yi / pivots[i]
-                                                    pivot -= l * yi
-                                                    unsafe rows[end] = k
-                                                    unsafe values[end] = l
-                                                    unsafe filled[i] += 1
-                                                }
-                                                guard pivot != 0, pivot.isFinite else { return k }
-                                                unsafe pivots[k] = pivot
-                                                k += 1
+                elimination.columns.withUnsafeBufferPointer { columns in
+                    elimination.entries.withUnsafeBufferPointer { entries in
+                        rows.withUnsafeMutableBufferPointer { rows in
+                            values.withUnsafeMutableBufferPointer { values in
+                                pivots.withUnsafeMutableBufferPointer { pivots in
+                                    for (k, range) in elimination.rows.enumerated() {
+                                        var top = order
+                                        for stored in range {
+                                            let entry = unsafe entries[stored]
+                                            var i = entry.column
+                                            unsafe y[i] += input[entry.source]
+                                            var length = 0
+                                            while unsafe i < k && flag[i] != k {
+                                                unsafe path[length] = i
+                                                length += 1
+                                                unsafe flag[i] = k
+                                                i = unsafe parent[i]
                                             }
-                                            return -1
+                                            while length > 0 {
+                                                length -= 1
+                                                top -= 1
+                                                unsafe path[top] = path[length]
+                                            }
                                         }
+                                        var pivot = unsafe y[k]
+                                        unsafe y[k] = 0
+                                        while top < order {
+                                            let i = unsafe path[top]
+                                            top += 1
+                                            let yi = unsafe y[i]
+                                            unsafe y[i] = 0
+                                            let end = unsafe filled[i]
+                                            var p = unsafe columns[i].lowerBound
+                                            while p < end {
+                                                unsafe y[rows[p]] -= values[p] * yi
+                                                p += 1
+                                            }
+                                            let l = unsafe yi / pivots[i]
+                                            pivot -= l * yi
+                                            unsafe rows[end] = k
+                                            unsafe values[end] = l
+                                            unsafe filled[i] = end + 1
+                                        }
+                                        guard pivot != 0, pivot.isFinite else { return k }
+                                        unsafe pivots[k] = pivot
                                     }
+                                    return nil
                                 }
                             }
                         }
@@ -141,72 +129,37 @@ extension Sparse.Symmetric.Factorization {
     }
 
     @inlinable
-    public func solved(_ b: [Scalar]) -> [Scalar] {
-        var x = [Scalar](repeating: 0, count: order)
-        solve(b, into: &x)
+    public func solved(_ b: [Scalar]) throws(Sparse.Error) -> [Scalar] {
+        var x = [Scalar](repeating: 0, count: pivots.count)
+        try solve(b, into: &x)
         return x
     }
 
     @inlinable
-    public func solve(_ b: [Scalar], into x: inout [Scalar]) {
-        precondition(b.count == order && x.count == order, "a vector of the matrix's order")
-        let order = self.order
-        let z = UnsafeMutablePointer<Scalar>.allocate(capacity: Swift.max(order, 1))
+    public func solve(_ b: [Scalar], into x: inout [Scalar]) throws(Sparse.Error) {
+        guard b.count == order, x.count == order else { throw .order }
+        let z = UnsafeMutablePointer<Scalar>.allocate(capacity: pivots.count)
         defer { unsafe z.deallocate() }
-        elimination.ordering.permutation.withUnsafeBufferPointer { permutation in
-            elimination.columnStarts.withUnsafeBufferPointer { starts in
-                rows.withUnsafeBufferPointer { rows in
-                    values.withUnsafeBufferPointer { values in
-                        pivots.withUnsafeBufferPointer { pivots in
-                            b.withUnsafeBufferPointer { b in
-                                var k = 0
-                                while k < order {
-                                    unsafe (z + k).initialize(to: b[permutation[k]])
-                                    k += 1
-                                }
-                                var column = 0
-                                while column < order {
-                                    let zc = unsafe z[column]
-                                    if zc != 0 {
-                                        var p = unsafe starts[column]
-                                        let end = unsafe starts[column + 1]
-                                        while p < end {
-                                            unsafe z[rows[p]] -= values[p] * zc
-                                            p += 1
-                                        }
-                                    }
-                                    column += 1
-                                }
-                                k = 0
-                                while k < order {
-                                    unsafe z[k] /= pivots[k]
-                                    k += 1
-                                }
-                                column = order - 1
-                                while column >= 0 {
-                                    var sum = unsafe z[column]
-                                    var p = unsafe starts[column]
-                                    let end = unsafe starts[column + 1]
-                                    while p < end {
-                                        unsafe sum -= values[p] * z[rows[p]]
-                                        p += 1
-                                    }
-                                    unsafe z[column] = sum
-                                    column -= 1
-                                }
-                            }
-                        }
+        for (k, original) in elimination.ordering.permutation.enumerated() { unsafe (z + k).initialize(to: b[original]) }
+        rows.withUnsafeBufferPointer { rows in
+            values.withUnsafeBufferPointer { values in
+                for (column, range) in elimination.columns.enumerated() {
+                    let zc = unsafe z[column]
+                    if zc != 0 {
+                        for p in range { unsafe z[rows[p]] -= values[p] * zc }
                     }
+                }
+                for (k, pivot) in pivots.enumerated() { unsafe z[k] /= pivot }
+                var column = order
+                for range in elimination.columns.reversed() {
+                    column -= 1
+                    var sum = unsafe z[column]
+                    for p in range { unsafe sum -= values[p] * z[rows[p]] }
+                    unsafe z[column] = sum
                 }
             }
         }
-        elimination.ordering.permutation.withUnsafeBufferPointer { permutation in
-            var k = 0
-            while k < order {
-                unsafe x[permutation[k]] = z[k]
-                k += 1
-            }
-        }
+        for (k, original) in elimination.ordering.permutation.enumerated() { x[original] = unsafe z[k] }
     }
 }
 
