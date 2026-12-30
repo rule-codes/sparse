@@ -1,63 +1,63 @@
 [
   {
     "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
-    "digest": "bb4a6b668102c446-a2b7c5109944b2a8",
+    "digest": "40a74a39454144ac-9ac87901f03a6b85",
     "claim": "safe",
     "reason": "neighbours has laplacian.diagonal.count elements, one per row, and row comes from laplacian.entries, which numbers the rows of the same matrix.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
-    "digest": "ed4c53513ce96c38-a2b7c5109944b2a8",
+    "digest": "a4b698694831c9e4-9ac87901f03a6b85",
     "claim": "safe",
     "reason": "neighbours has laplacian.diagonal.count elements, one per row, and column comes from laplacian.entries; init(order:entries:) refuses a column at or past the order.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift biharmonic index",
-    "digest": "0191a31349b1571c-a2b7c5109944b2a8",
+    "digest": "4e8de4adf68c8451-9ac87901f03a6b85",
     "claim": "safe",
     "reason": "j was appended to a row of neighbours by the loop above, as a row or column of laplacian.entries, and both are below the order, which is neighbours.count.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse Test Support/Sparse.Symmetric.swift scattered index",
-    "digest": "c6915046063ca39f-a9e64ca6a464f5c6",
+    "digest": "bba22efb2233700d-dd46667292002771",
     "claim": "safe",
     "reason": "column is `next() % UInt64(sums.count)`, so it is below sums.count, and the loop over sums.indices runs only when that count is not zero.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Elimination.swift init index",
-    "digest": "998ef82056c600dd-9479e2d98a406edc",
+    "digest": "ed00e77ed2119390-2ed243b85fc637c2",
     "claim": "safe",
     "reason": "Both writers of a Pattern store only columns from the row itself up to below the order: init(order:entries:) refuses every other entry before compressed sees it. The position has one element per row: init(_:ordering:) throws for any other count, and dissection(of:leaf:) makes level one per row.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Elimination.swift init index",
-    "digest": "091a8e1794311f11-9479e2d98a406edc",
+    "digest": "0eceea4671a43ca3-2ed243b85fc637c2",
     "claim": "safe",
     "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. source runs over a range of pattern.rows.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Elimination.swift init index",
-    "digest": "e76ebc6b78f9d1ee-9479e2d98a406edc",
+    "digest": "d2f188b54d1b20a2-2ed243b85fc637c2",
     "claim": "safe",
     "reason": "range is one of the ranges Sparse.grouped returns beside entries: Sparse.ranges(of:) lays the counts of all items end to end from 0, so the last one ends at entries.count.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Elimination.swift init index",
-    "digest": "8ca5d1d4c6dbc267-9479e2d98a406edc",
+    "digest": "739f723c21e19a2f-2ed243b85fc637c2",
     "claim": "safe",
     "reason": "`while i < k` holds and k numbers a row, of which nodes has one each. i starts as entry.column, a position in the ordering, and goes on as node.parent, which the line `if node.parent < 0 { node.parent = k }` has set to a row number, so i is never negative.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Elimination.swift init arithmetic",
-    "digest": "ad9c8d390cba7031-9479e2d98a406edc",
+    "digest": "8042339642e313ab-2ed243b85fc637c2",
     "claim": "safe",
     "reason": "`if node.mark == k { break }` and `node.mark = k` let each node count at most once per k, so the count stays below the number of rows, which is the count of an array.",
     "writer": 9987
@@ -211,112 +211,112 @@
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init precondition",
-    "digest": "60226973193d17f8-b5dbfb9515bc2495",
+    "digest": "2a720134fcdbf3ed-a776372465d90671",
     "claim": "safe",
     "reason": "elimination.count is the upper bound of the last range of Sparse.ranges(of:), which starts at 0 and adds counts that Elimination.init(_:placed:) only counts up from 0, or 0 where there is none.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init precondition",
-    "digest": "ad50316ff0d0d8de-b5dbfb9515bc2495",
+    "digest": "cf1d36d68df8dcf6-a776372465d90671",
     "claim": "safe",
     "reason": "elimination.count is the upper bound of the last range of Sparse.ranges(of:), which starts at 0 and adds counts that Elimination.init(_:placed:) only counts up from 0, or 0 where there is none.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift init index",
-    "digest": "577255a5d8276e3a-b5dbfb9515bc2495",
+    "digest": "bd50aa282921a2cb-a776372465d90671",
     "claim": "safe",
     "reason": "factor returns nil or the k of its loop over elimination.rows, and the permutation has one element per row: init(_:ordering:) of Elimination throws for any other count, and a dissection numbers each vertex once.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor precondition",
-    "digest": "097fb27b7b412724-4ab1cc5ab2dba90b",
+    "digest": "35a2be61cb5f410c-6d26168514d37145",
     "claim": "safe",
     "reason": "order is pivots.count, so it is not negative, and pivots was made in init one per row of elimination.rows, an array of 16-byte ranges in memory, so three times that many 8-byte integers is a byte count that fits.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor precondition",
-    "digest": "2ec0b8773eab07a0-4ab1cc5ab2dba90b",
+    "digest": "579e4cbaa0e7fb38-6d26168514d37145",
     "claim": "safe",
     "reason": "order is pivots.count, the count of an array of the same Scalar that init made, so the capacity is not negative and its byte count fits.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "9e109ae326f5d123-4ab1cc5ab2dba90b",
+    "digest": "4e83b3ee4e47ae7d-6d26168514d37145",
     "claim": "safe",
     "reason": "stored runs over a range of elimination.rows, which Elimination.init(_:placed:) takes from Sparse.grouped together with entries; those ranges lie end to end from 0 to entries.count.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "66211c50b13f4b8f-4ab1cc5ab2dba90b",
+    "digest": "67a65c34ad4883dc-6d26168514d37145",
     "claim": "safe",
     "reason": "init throws .pattern unless the matrix has the elimination's pattern. source is a position in that pattern, set in Elimination.init(_:placed:) from its row ranges, and compressed and adding store one value per position.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "bef45464689da0d0-4ab1cc5ab2dba90b",
+    "digest": "178838cecce5ff26-6d26168514d37145",
     "claim": "safe",
     "reason": "The loop condition `i < k` holds, and k numbers a row of elimination.rows; parent has one element per row. i starts as a column of an entry and goes on as a parent, which the symbolic pass has set to a row number for every i it reached, so i is not negative.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "50c7581d9386d0fc-4ab1cc5ab2dba90b",
+    "digest": "d67a1ac649d9c1c9-6d26168514d37145",
     "claim": "safe",
     "reason": "i was put in path by the loop above only while `i < k`, and k numbers a row; elimination.columns has one range per row.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "c679d29bd508a4ed-4ab1cc5ab2dba90b",
+    "digest": "7a4c387cd962658d-6d26168514d37145",
     "claim": "safe",
     "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so filled[i] never passes the end of column i and p stays below it, within the rows that init made elimination.count long.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "a50cf16835a4ddc8-4ab1cc5ab2dba90b",
+    "digest": "2e738a6fd87c6863-6d26168514d37145",
     "claim": "safe",
     "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so filled[i] never passes the end of column i and p stays below it, within the values that init made elimination.count long.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "ef8dcc07746d4a74-4ab1cc5ab2dba90b",
+    "digest": "4c26e3cab76c68ab-6d26168514d37145",
     "claim": "safe",
     "reason": "i was put in path by the loop above only while `i < k`, and k numbers a row; init makes pivots one per row.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "1028ae3b9b9f83e2-4ab1cc5ab2dba90b",
+    "digest": "3280494e24703d83-6d26168514d37145",
     "claim": "safe",
     "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so column i still has a free place at filled[i] when row k reaches it, below elimination.count, the length init gave rows.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "c32db2600643a236-4ab1cc5ab2dba90b",
+    "digest": "da172ed7e75fbbd4-6d26168514d37145",
     "claim": "safe",
     "reason": "Elimination's one memberwise writer, init(_:placed:), makes columns from the counts of the symbolic pass, which visits the same (column, row) pairs as this numeric pass, since both follow parent from the same entries, so column i still has a free place at filled[i] when row k reaches it, below elimination.count, the length init gave values.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor arithmetic",
-    "digest": "18c0c276e6e654f3-4ab1cc5ab2dba90b",
+    "digest": "c2fcd51349fc142c-6d26168514d37145",
     "claim": "safe",
     "reason": "end is a place in rows, an array init made: filled starts at the lower bound of the column's range and moves one step for each of the entries the symbolic pass counted, so end + 1 is at most elimination.count.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.Factorization.swift factor index",
-    "digest": "2280df9a857138aa-4ab1cc5ab2dba90b",
+    "digest": "e2560bbcbbd58c43-6d26168514d37145",
     "claim": "safe",
     "reason": "k numbers a row of elimination.rows, and init makes pivots elimination.rows.count long.",
     "writer": 9987
@@ -372,21 +372,21 @@
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.swift compressed arithmetic",
-    "digest": "0e1c43d95ed2c21a-579d803b9e95216a",
+    "digest": "b1f51bc27ddab22e-9b98e58ccaed7e97",
     "claim": "safe",
     "reason": "order is the length of the arrays that Sparse.grouped made two lines above, and entries is an array of elements of at least 16 bytes, so both counts are far below half of Int.max.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.swift compressed index",
-    "digest": "aa2d551ab46d2527-579d803b9e95216a",
+    "digest": "1e17ecb48c9839e0-9b98e58ccaed7e97",
     "claim": "safe",
     "reason": "range is one of the ranges Sparse.grouped returned beside sorted: Sparse.ranges(of:) lays the counts of all items end to end from 0, so the last one ends at sorted.count.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.swift compressed range",
-    "digest": "e333a7a097ec1856-579d803b9e95216a",
+    "digest": "c4b24e8b3850476d-9b98e58ccaed7e97",
     "claim": "safe",
     "reason": "start is columns.count as read at the top of the same pass, and the lines between only append to columns.",
     "writer": 9987
@@ -407,14 +407,14 @@
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.swift entries index",
-    "digest": "a96acc29184c8c81-ceaa721fc1a7eebb",
+    "digest": "718c89f44ca6ff7b-fac58544a76eb370",
     "claim": "safe",
     "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
     "writer": 9987
   },
   {
     "place": "Sources/Sparse/Sparse.Symmetric.swift entries index",
-    "digest": "8d78ffd8f8ced054-ceaa721fc1a7eebb",
+    "digest": "ccc6afb7b563ad84-fac58544a76eb370",
     "claim": "safe",
     "reason": "Every Pattern comes from Symmetric.compressed or Symmetric.adding, which append one row range per row, `start..<columns.count`, and one value beside each column, so a position in a row range is below columns.count and values.count. position runs over a range of pattern.rows.",
     "writer": 9987
