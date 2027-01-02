@@ -50,8 +50,8 @@ extension Sparse.Elimination {
         }
         self.pattern = pattern
         self.ordering = ordering
-        self.parent = nodes.map(\.parent)
-        self.columns = Sparse.ranges(of: nodes.lazy.map(\.count))
+        self.parent = nodes.map({ $0.parent })
+        self.columns = Sparse.ranges(of: nodes.lazy.map({ $0.count }))
         self.rows = rows
         self.entries = entries
     }
