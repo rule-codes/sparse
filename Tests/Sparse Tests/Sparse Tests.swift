@@ -241,7 +241,7 @@ extension `Sparse Tests` {
             let entries = zip(path, path.dropFirst()).map { a, b in
                 Sparse.Symmetric<Double>.Entry(Ordinal(UInt(a)), Ordinal(UInt(b)), -1)
             }
-            let pattern = try Sparse.Symmetric<Double>(order: Cardinal(UInt(path.count)), entries: entries).pattern
+            let pattern = try Sparse.Symmetric<Double>(order: Cardinal(counting: path), entries: entries).pattern
             let permutation = Sparse.Ordering.dissection(of: pattern, leaf: 1).permutation
             let half = path.count / 2
             #expect(permutation.last == path[half])

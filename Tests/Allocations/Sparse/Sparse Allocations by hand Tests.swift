@@ -11,7 +11,7 @@
                     : [Self.entry(index, index, 2)]
             }
             do throws(Sparse.Error) {
-                return try Sparse.Symmetric(order: Cardinal(UInt(4)), entries: entries)
+                return try Sparse.Symmetric(order: Cardinal(4), entries: entries)
             } catch {
                 return nil
             }
@@ -36,7 +36,7 @@
             // CEILING: two counting sorts of three arrays each, then the three arrays it keeps.
             Self.record("Sparse.Symmetric.init(order:entries:)", expected: 9) {
                 do throws(Sparse.Error) {
-                    Benchmark.consume(try Sparse.Symmetric(order: Cardinal(UInt(2)), entries: entries))
+                    Benchmark.consume(try Sparse.Symmetric(order: Cardinal(2), entries: entries))
                 } catch {
                 }
             }
@@ -45,7 +45,7 @@
         @Test
         func `An entry of a symmetric matrix`() {
             Self.record("Sparse.Symmetric.Entry.init(_:_:_:)", expected: 0) {
-                Benchmark.consume(Sparse.Symmetric<Double>.Entry(Ordinal(UInt(1)), Ordinal(UInt(2)), 3))
+                Benchmark.consume(Sparse.Symmetric<Double>.Entry(Ordinal(1), Ordinal(2), 3))
             }
         }
 
@@ -53,7 +53,7 @@
         func `The value at a row and column`() {
             guard let matrix = Self.tridiagonal() else { return }
             Self.record("Sparse.Symmetric.subscript(_:_:)", expected: 0) {
-                Benchmark.consume(matrix[Ordinal(UInt(2)), Ordinal(UInt(1))])
+                Benchmark.consume(matrix[Ordinal(2), Ordinal(1)])
             }
         }
 
@@ -195,7 +195,7 @@
             // CEILING: the one array that is both the permutation and its position.
             Self.record("Sparse.Ordering.natural(order:)", expected: 1) {
                 do throws(Sparse.Error) {
-                    Benchmark.consume(try Sparse.Ordering.natural(order: Cardinal(UInt(4))))
+                    Benchmark.consume(try Sparse.Ordering.natural(order: Cardinal(4)))
                 } catch {
                 }
             }
@@ -218,7 +218,7 @@
             guard let matrix = Self.tridiagonal() else { return }
             // CEILING: the adjacency, the work arrays of each part, and the permutation with its position.
             Self.record("Sparse.Ordering.dissection(of:leaf:)", expected: 16) {
-                Benchmark.consume(Sparse.Ordering.dissection(of: matrix.pattern, leaf: Cardinal(UInt(2))))
+                Benchmark.consume(Sparse.Ordering.dissection(of: matrix.pattern, leaf: Cardinal(2)))
             }
         }
 
@@ -238,7 +238,7 @@
         func `The columns of a row of a pattern`() {
             guard let matrix = Self.tridiagonal() else { return }
             Self.record("Sparse.Pattern.columns(in:)", expected: 0) {
-                Benchmark.consume(matrix.pattern.columns(in: Ordinal(UInt(1))))
+                Benchmark.consume(matrix.pattern.columns(in: Ordinal(1)))
             }
         }
 
@@ -252,7 +252,7 @@
         @Test
         func `An elimination with a given ordering`() throws {
             guard let matrix = Self.tridiagonal() else { return }
-            let ordering = try Sparse.Ordering.natural(order: Cardinal(UInt(4)))
+            let ordering = try Sparse.Ordering.natural(order: Cardinal(4))
             // CEILING: four arrays it keeps and three of work: the placed entries, their counts and the nodes.
             Self.record("Sparse.Elimination.init(_:ordering:)", expected: 7) {
                 do throws(Sparse.Error) {

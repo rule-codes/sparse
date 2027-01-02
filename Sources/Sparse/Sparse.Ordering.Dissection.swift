@@ -30,8 +30,8 @@ extension Sparse.Ordering.Dissection {
             let depth = search(from: root, label: label)
             if queue.count < vertices.count {
                 split(vertices, label: label)
-            } else if Cardinal(UInt(bitPattern: queue.count)) <= leaf {
-                descending.append(contentsOf: queue.lazy.map(\.vertex))
+            } else if Cardinal(counting: queue) <= leaf {
+                descending.append(contentsOf: queue.lazy.map({ $0.vertex }))
             } else {
                 separate(from: root, depth: depth, label: label)
             }
@@ -52,7 +52,7 @@ extension Sparse.Ordering.Dissection {
             _ = search(from: vertex, label: label)
             var component: [Int] = []
             component.reserveCapacity(queue.count)
-            component.append(contentsOf: queue.lazy.map(\.vertex))
+            component.append(contentsOf: queue.lazy.map({ $0.vertex }))
             _ = mark(component)
             work.append(component)
         }
@@ -111,7 +111,7 @@ extension Sparse.Ordering.Dissection {
             round += 1
         }
         guard depth >= 2 else {
-            descending.append(contentsOf: queue.lazy.map(\.vertex))
+            descending.append(contentsOf: queue.lazy.map({ $0.vertex }))
             return
         }
         cut(at: middle(depth: depth), label: label)
